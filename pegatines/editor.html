@@ -35,6 +35,9 @@
   #estat { margin-top: 12px; font-size: 16px; min-height: 24px; }
   #estat.err { color: #C62828; } #estat.ok { color: #0E5C58; }
   .hint { font-size: 14px; color: #666; margin: 6px 0 0; }
+  .xip { background: #eef6f5; border-radius: 12px; padding: 10px 14px; margin-top: 14px; font-size: 15px; }
+  .xip b { color: #0E5C58; }
+  .xip ul { margin: 6px 0 0; padding-left: 20px; } .xip li { font-size: 15px; margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -56,6 +59,11 @@
     <h2>2. Dades</h2>
     <label for="etiqueta">Nom intern de la persona (només el veus tu)</label>
     <input id="etiqueta" placeholder="p. ex. Maria, carrer Major">
+    <label for="so">Quin mòbil té?</label>
+    <select id="so"><option value="">No ho sé</option><option value="android">Android</option><option value="iphone">iPhone</option></select>
+    <div class="flbl">Quines apps té instal·lades?</div>
+    <div class="checks" id="apps"></div>
+    <p class="hint">Serveix per a obrir directament l'app (Google Maps, Spotify, calendari…) i per a saber què es pot gravar al xip. Si no marques res, s'entén que té WhatsApp i, en Android, Google Maps.</p>
     <p class="hint">Deixa en blanc el que no calga: la pegatina farà servir el comportament general.</p>
     <div id="pegs"></div>
 
@@ -93,8 +101,12 @@
   const SCHEMA = {
     tel: [],
     contactes: [contactes()],
-    wa: [contactes("Persones"), { k: "text", t: "text", label: "Missatge" }],
-    video: [{ k: "contactes", t: "list", label: "Persones", add: "+ Afegir persona", fields: [F.nom, F.tel, { k: "url", t: "url", label: "Enllaç de videotrucada (opcional, p. ex. Google Meet)" }] }],
+    wa: [contactes("Persones"), { k: "text", t: "text", label: "Missatge" }, { k: "canal", t: "select", label: "Enviar per", options: [["whatsapp", "WhatsApp"], ["sms", "SMS"]] }],
+    video: [{ k: "contactes", t: "list", label: "Persones", add: "+ Afegir persona", fields: [F.nom, F.tel,
+      { k: "via", t: "select", label: "Videotrucada per", options: [["whatsapp", "WhatsApp"], ["facetime", "FaceTime (els dos amb iPhone)"]] },
+      { k: "url", t: "url", label: "Enllaç de videotrucada (opcional, p. ex. Google Meet)" }] }],
+    ubicacio: [contactes("A qui s'envia"), { k: "text", t: "text", label: "Missatge (p. ex. «M'he perdut, estic ací:»)" }, { k: "canal", t: "select", label: "Enviar per", options: [["whatsapp", "WhatsApp"], ["sms", "SMS"]] }],
+    bluetooth: [{ k: "aparells", t: "list", label: "Aparells", add: "+ Afegir aparell", fields: [{ k: "nom", t: "text", label: "Nom (com ix al mòbil)" }, { k: "mac", t: "text", label: "Adreça MAC (només per a gravar-la al xip, p. ex. 00:11:22:33:44:55)" }] }],
     cita: [{ k: "sip", t: "text", label: "Número SIP" }, { k: "naixement", t: "text", label: "Data de naixement (dd/mm/aaaa)" }, { k: "centre_tel", t: "tel", label: "Telèfon del centre de salut" }],
     farmacies: [{ k: "farmacies", t: "list", label: "Farmàcies", add: "+ Afegir farmàcia", fields: [F.nom, F.tel, { k: "adreca", t: "text", label: "Adreça" },
       { k: "horari_lv", t: "text", label: "Horari de dilluns a divendres (p. ex. 9:00-13:30, 17:00-20:30; 24h; buit = tancada)" },
@@ -263,6 +275,36 @@
     return c.toDataURL("image/jpeg", 0.75);
   }
 
+  // ---------- què gravar directament al xip (NFC Tools) ----------
+  const APPS = [["whatsapp", "WhatsApp"], ["gmaps", "Google Maps"], ["spotify", "Spotify"], ["ytmusic", "YouTube Music"],
+    ["gcal", "Google Calendar"], ["applecal", "Calendari de l'iPhone"], ["gphotos", "Google Fotos"]];
+  const esc = s => s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  function xip(p, v, so) {
+    // Les línies es pinten com a HTML: escapem tots els valors abans.
+    v = JSON.parse(JSON.stringify(v), (k, x) => typeof x === "string" ? esc(x) : x);
+    const pl = t => (String(t).startsWith("+") || String(t).length <= 9) ? t : "+" + t;
+    const L = "<b>Enllaç</b> (URL / URI) amb l'adreça de baix";
+    const c = (v.contactes || []).filter(x => x.tel);
+    const nomesAndroid = (txt, why) => so === "iphone" ? [L, "En iPhone no funciona " + why + "."] : [txt + (so ? "" : " (només Android; en iPhone usa l'enllaç)")];
+    switch (p.tipus) {
+      case "tel": return ["<b>Número de teléfono</b>: " + p.tel + ". Obri el marcador sense esperar la pàgina."];
+      case "contactes":
+        if (c.length + (p.contactes || []).length === 1) { const x = c[0] || p.contactes[0]; return [`<b>Número de teléfono</b>: ${pl(x.tel)} (${x.nom || ""}).`, "O l'enllaç, si vols canviar-lo sense tornar a gravar l'etiqueta."]; }
+        return [L + ". Té diversos telèfons i el xip només en guarda un."];
+      case "wa":
+        if (c.length === 1 && v.canal === "sms") return [`<b>SMS</b>: número ${pl(c[0].tel)}, missatge «${v.text || p.text || ""}».`];
+        return [L + (c.length > 1 ? ". Hi ha diverses persones." : ". El xip no pot obrir WhatsApp amb el missatge.")];
+      case "maps": return v.adreca ? nomesAndroid(`<b>Dirección de destino</b>: «${v.adreca}», mode a peu. Obri Google Maps i comença la ruta.`, "la ruta directa") : [L];
+      case "wifi": return v.xarxa ? nomesAndroid(`<b>Wi-Fi network</b>: xarxa «${v.xarxa}», contrasenya «${v.clau || ""}», seguretat WPA/WPA2. Connecta amb un toc.`, "el wifi al xip") : [L];
+      case "bluetooth": {
+        const a = (v.aparells || []).find(x => x.mac);
+        return a ? nomesAndroid(`<b>Bluetooth</b>: adreça ${a.mac} (${a.nom || ""}). Connecta l'aparell amb un toc.`, "el Bluetooth al xip") : [L, "Si poses l'adreça MAC de l'aparell, en Android es pot gravar directament."];
+      }
+      case "info": return [L + ". El registre «Emergencia» també existeix, però molts mòbils (tots els iPhone) no el llegeixen sense app."];
+      default: return [L + ". Aquesta pegatina necessita la pàgina."];
+    }
+  }
+
   // ---------- estat ----------
   const cfg = await (await fetch("config.json", { cache: "no-cache" })).json();
   let key = null, id = null, sha = null, getters = [];
@@ -313,6 +355,14 @@
 
   function pintar(dades) {
     $("#etiqueta").value = dades.etiqueta || "";
+    const disp = dades.dispositiu || {};
+    $("#so").value = disp.so || "";
+    $("#apps").textContent = "";
+    APPS.forEach(([val, txt]) => {
+      const c = el("input", { type: "checkbox", value: val });
+      c.checked = (disp.apps || []).includes(val);
+      $("#apps").append(el("label", {}, c, txt));
+    });
     const cont = $("#pegs");
     cont.textContent = "";
     getters = [];
@@ -330,6 +380,18 @@
       const copy = el("button", { type: "button" }, "Copiar");
       copy.onclick = async () => { try { await navigator.clipboard.writeText(ui.value); copy.textContent = "Copiat ✓"; } catch { ui.select(); } };
       body.append(el("label", {}, "URL per a gravar a l'etiqueta NFC"), el("div", { class: "url" }, ui, copy, el("a", { href: tagUrl(p.id), target: "_blank" }, "Provar")));
+      const caixa = el("div", { class: "xip" });
+      const refresca = () => {
+        const v = neteja(Object.assign({}, ...camps.map(c => c.get())));
+        caixa.innerHTML = "";
+        caixa.append(el("div", { class: "flbl", style: "margin:0" }, "Què gravar amb NFC Tools"));
+        const ul = el("ul");
+        xip(p, v, $("#so").value).forEach(t => { const li = el("li"); li.innerHTML = t; ul.append(li); });
+        caixa.append(ul);
+      };
+      det.addEventListener("input", refresca); det.addEventListener("change", refresca); det.addEventListener("toggle", refresca);
+      $("#so").addEventListener("change", refresca);
+      body.append(caixa);
       det.append(body);
       cont.append(det);
     });
@@ -339,6 +401,8 @@
 
   function recollir() {
     const out = { etiqueta: $("#etiqueta").value.trim(), pegatines: {}, actualitzat: new Date().toISOString() };
+    const apps = [...document.querySelectorAll("#apps input:checked")].map(c => c.value);
+    if ($("#so").value || apps.length) out.dispositiu = neteja({ so: $("#so").value, apps });
     getters.forEach(([pid, camps]) => {
       const v = neteja(Object.assign({}, ...camps.map(c => c.get())));
       if (!buit(v)) out.pegatines[pid] = v;

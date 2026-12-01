@@ -347,6 +347,29 @@
         }
       ],
       "nota": "Si és una emergència, crida al 112."
+    },
+    {
+      "id": "on-estic",
+      "cat": "sos",
+      "emoji": "📍",
+      "ca": "Envia on estic",
+      "es": "Enviar mi ubicación",
+      "tipus": "ubicacio",
+      "nota": "Posa-la al clauer o al bastó: si et perds, acosta-hi el mòbil."
+    },
+    {
+      "id": "bluetooth",
+      "cat": "gui",
+      "emoji": "🎧",
+      "ca": "Auriculars i altaveu",
+      "es": "Conectar Bluetooth",
+      "tipus": "bluetooth",
+      "passos": [
+        "Encén l'aparell (auriculars, audiòfons o altaveu).",
+        "Toca «Obrir el Bluetooth» o ves a Ajustos > Bluetooth.",
+        "Toca el nom de l'aparell.",
+        "Espera que pose «Connectat»."
+      ]
     }
   ]
 }

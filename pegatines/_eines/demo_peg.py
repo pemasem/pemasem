@@ -82,11 +82,14 @@ async def main():
 
             DEMO = {
               "etiqueta": "Rosa Exemple (demo pública)",
+              "dispositiu": {"apps": ["whatsapp", "ytmusic"]},
               "pegatines": {
+                "on-estic": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}], "text": "M'he perdut, estic ací:"},
+                "bluetooth": {"aparells": [{"nom": "Audiòfons de Rosa"}, {"nom": "Altaveu de la cuina"}]},
                 "cridar-fill": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}]},
                 "cridar-net": {"contactes": [{"nom": "Laia (néta)", "tel": TEL}, {"nom": "Marc (nét)", "tel": TEL}]},
                 "whatsapp": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}, {"nom": "Laia (néta)", "tel": TEL}], "text": "Hola! "},
-                "videotrucada": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Laia (néta)", "tel": TEL}]},
+                "videotrucada": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Laia (néta)", "tel": TEL, "via": "facetime"}]},
                 "estic-be": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}], "text": "Estic bé 👍 (missatge de prova de les pegatines)"},
                 "cita-metge": {"sip": "12345678 (fictici)", "naixement": "01/01/1945"},
                 "farmacia": {"farmacies": [
@@ -159,7 +162,22 @@ async def main():
             await pg.click("details.peg:nth-of-type(13) summary")
             await pg.click("details.peg:nth-of-type(15) summary")
             await pg.screenshot(path=str(out / "d_editor.png"), full_page=True)
-            # roundtrip: el que recull l'editor ha de ser igual al que hi havia
+            xips = await pg.eval_on_selector_all("details.peg", "ds => ds.map(d => { d.open = true; d.dispatchEvent(new Event('toggle')); return d.querySelector('summary').innerText.split('\\n')[0] + ' => ' + (d.querySelector('.xip li') || {}).innerText; })")
+            for x in xips: print("XIP", x[:150])
+            # iPhone: rutes amb Apple Maps (sense Google Maps marcat no) i FaceTime
+            ctx = await b.new_context(user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
+                                      geolocation={"latitude": 38.7799, "longitude": -0.4363}, permissions=["geolocation"])
+            ip = await ctx.new_page()
+            await ip.goto("http://127.0.0.1:8765/index.html"); await ip.evaluate("sessionStorage.setItem('peg_nav','1')")
+            await ip.goto("http://127.0.0.1:8765/tornar-casa.html#k=pemasem"); await ip.wait_for_timeout(900)
+            print("iphone ruta:", await ip.get_attribute("a.btn", "href"))
+            await ip.goto("http://127.0.0.1:8765/videotrucada.html#k=pemasem"); await ip.wait_for_timeout(900)
+            print("iphone video:", await ip.eval_on_selector_all("a.btn", "as => as.map(a => a.href)"))
+            await ip.goto("http://127.0.0.1:8765/on-estic.html#k=pemasem"); await ip.wait_for_timeout(900)
+            await ip.click("text=Buscar on estic"); await ip.wait_for_timeout(800)
+            print("on-estic:", await ip.eval_on_selector_all("a.btn", "as => as.map(a => a.href.slice(0, 90))"))
+            await ip.screenshot(path=str(out / "d_onestic.png"), full_page=True)
+            await ctx.close()
             print("errors:", errs)
             await b.close()
     finally:

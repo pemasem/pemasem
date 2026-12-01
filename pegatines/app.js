@@ -11,17 +11,23 @@ addEventListener("hashchange", () => location.reload());
   if (!base) { main.textContent = "Pegatina desconeguda."; return; }
 
   const hp = new URLSearchParams(location.hash.slice(1));
-  let d = {}, errorDades = null;
+  let d = {}, disp = {}, errorDades = null;
   if (hp.has("k")) {
     try {
       const key = hp.get("k");
       const r = await fetch("persones/" + (await PEG.fileId(key)) + ".json", { cache: "no-cache" });
       if (!r.ok) throw new Error("no trobat");
-      d = ((await PEG.decrypt(key, await r.json())).pegatines || {})[base.id] || {};
+      const tot = await PEG.decrypt(key, await r.json());
+      d = (tot.pegatines || {})[base.id] || {};
+      disp = tot.dispositiu || {};
     } catch (e) {
       errorDades = "No s'han pogut llegir les dades d'aquesta pegatina. Avisa qui te la va instal·lar.";
     }
   }
+  // Mòbil: el que llig la pegatina mana; si no es reconeix, el de la configuració.
+  const UA = navigator.userAgent;
+  const so = /iPhone|iPad|iPod/.test(UA) ? "iphone" : /Android/.test(UA) ? "android" : (disp.so || "");
+  const te = app => Array.isArray(disp.apps) ? disp.apps.includes(app) : (app === "whatsapp" || (app === "gmaps" && so === "android"));
   const personal = hp.has("k");
   const tieDades = Object.keys(d).length > 0;
 
@@ -64,8 +70,29 @@ addEventListener("hashchange", () => location.reload());
   const dayDiff = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
   const isoDow = dt => dt.getDay() === 0 ? 7 : dt.getDay();
   const nomDia = dt => DIES[dt.getDay()] + " " + dt.getDate() + " de " + MESOS[dt.getMonth()];
+  // Números de més de 9 xifres porten el prefix del país: tel:, sms: i facetime: necessiten el "+".
+  const intl = t => (t.startsWith("+") || t.length <= 9) ? t : "+" + t;
+  const telHref = t => "tel:" + intl(telOk(t));
   const callBtns = (contactes, cls = "") => contactes.filter(c => telOk(c.tel)).map(c =>
-    btn("tel:" + telOk(c.tel), "📞 " + (c.nom || c.tel), cls));
+    btn(telHref(c.tel), "📞 " + (c.nom || c.tel), cls));
+
+  // Enllaços segons el mòbil i les apps que té la persona.
+  const ruta = (dest, peu = true) => {
+    const q = encodeURIComponent(dest);
+    if (so === "iphone" && te("gmaps")) return `comgooglemaps://?daddr=${q}&directionsmode=${peu ? "walking" : "driving"}`;
+    if (so === "iphone") return `https://maps.apple.com/?daddr=${q}&dirflg=${peu ? "w" : "d"}`;
+    // Android: l'enllaç https obri l'app de Google Maps si està instal·lada.
+    return `https://www.google.com/maps/dir/?api=1&travelmode=${peu ? "walking" : "driving"}&dir_action=navigate&destination=${q}`;
+  };
+  const missatge = (tel, text, canal) => {
+    const t = telOk(tel);
+    if (canal === "sms" || !te("whatsapp")) return "sms:" + intl(t) + (so === "iphone" ? "&" : "?") + "body=" + encodeURIComponent(text || "");
+    return "https://wa.me/" + t.replace("+", "") + "?text=" + encodeURIComponent(text || "");
+  };
+  const obrirMusica = u => {
+    const m = te("spotify") && u.match(/^https:\/\/open\.spotify\.com\/(playlist|album|artist|track|show|search)\/([^?#]+)/);
+    return m ? `spotify:${m[1]}:${decodeURIComponent(m[2])}` : u;
+  };
 
   // ---------- capçalera ----------
   add(el("div", { class: "hero" }, el("div", { class: "emo" }, base.emoji), el("h1", {}, base.ca), el("p", { class: "es" }, base.es)));
@@ -88,19 +115,22 @@ addEventListener("hashchange", () => location.reload());
     const text = d.text || base.text || "";
     if (!c.length) return demo(falta);
     if (text) add(el("p", { class: "nota" }, "Missatge: «" + text + "»"));
-    c.forEach(x => add(btn("https://wa.me/" + telOk(x.tel).replace("+", "") + "?text=" + encodeURIComponent(text), "💬 " + (x.nom || x.tel))));
+    const sms = d.canal === "sms" || !te("whatsapp");
+    c.forEach(x => add(btn(missatge(x.tel, text, d.canal), (sms ? "✉️ " : "💬 ") + (x.nom || x.tel))));
     if (c.length > 1) add(el("p", { class: "nota" }, "Toca cada nom per a enviar-li el missatge."));
   };
 
   R.video = () => {
     const c = merge("contactes");
     if (!c.length) demo(falta);
+    let wa = false;
     c.forEach(x => {
-      const u = urlOk(x.url);
-      if (u) add(btn(u, "🎥 " + (x.nom || "Videotrucada")));
-      else if (telOk(x.tel)) add(btn("https://wa.me/" + telOk(x.tel).replace("+", ""), "🎥 " + (x.nom || x.tel)));
+      const u = urlOk(x.url), t = telOk(x.tel), nom = "🎥 " + (x.nom || x.tel || "Videotrucada");
+      if (u) add(btn(u, nom));
+      else if (t && x.via === "facetime" && so === "iphone") add(btn("facetime:" + intl(t), nom));
+      else if (t) { wa = true; add(btn("https://wa.me/" + t.replace("+", ""), nom)); }
     });
-    add(list(base.passos, true));
+    if (wa) add(list(base.passos, true));
   };
 
   R.cita = () => {
@@ -113,7 +143,7 @@ addEventListener("hashchange", () => location.reload());
     }
     add(el("a", { class: "btn", href: url, on: { click: () => { if (d.sip) navigator.clipboard?.writeText(d.sip).catch(() => {}); } } }, "🩺 Demanar cita"));
     if (d.sip) add(el("p", { class: "nota" }, "En tocar el botó es copia el número SIP: mantín el dit al quadre i tria «Enganxar»."));
-    if (telOk(d.centre_tel)) add(btn("tel:" + telOk(d.centre_tel), "📞 Trucar al centre de salut", "sec"));
+    if (telOk(d.centre_tel)) add(btn(telHref(d.centre_tel), "📞 Trucar al centre de salut", "sec"));
     if (!tieDades) demo("Exemple general. Amb les dades de la persona ací apareixerà el seu número SIP.");
   };
 
@@ -140,8 +170,8 @@ addEventListener("hashchange", () => location.reload());
       const c = card(el("div", { class: "estat " + cls }, estat), el("div", { class: "big" }, f.nom || "Farmàcia"));
       if (f.adreca) c.append(el("div", {}, f.adreca));
       c.append(el("div", { class: "lbl" }, "Hui: " + (horari(f) || "tancada")));
-      if (telOk(f.tel)) c.append(btn("tel:" + telOk(f.tel), "📞 Trucar"));
-      if (f.adreca) c.append(btn("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(f.adreca), "🗺️ Com arribar", "sec"));
+      if (telOk(f.tel)) c.append(btn(telHref(f.tel), "📞 Trucar"));
+      if (f.adreca) c.append(btn(ruta(f.adreca), "🗺️ Com arribar", "sec"));
       return c;
     };
     if (obertes.length) { h2("Obertes ara"); obertes.forEach(f => add(fitxa(f, "✅ Oberta", "ok"))); }
@@ -153,9 +183,9 @@ addEventListener("hashchange", () => location.reload());
 
   R.maps = () => {
     if (!d.adreca) return demo(falta);
-    const nav = "https://www.google.com/maps/dir/?api=1&travelmode=walking&dir_action=navigate&destination=" + encodeURIComponent(d.adreca);
+    const nav = ruta(d.adreca);
     add(btn(nav, "🗺️ Portar-me a casa"), card(d.adreca));
-    if (telOk(d.tel)) add(btn("tel:" + telOk(d.tel), "📞 Cridar a casa", "sec"));
+    if (telOk(d.tel)) add(btn(telHref(d.tel), "📞 Cridar a casa", "sec"));
     let ja = false; try { ja = sessionStorage.getItem("peg_nav") === "1"; sessionStorage.setItem("peg_nav", "1"); } catch {}
     if (!ja) { add(el("p", { class: "nota" }, "Obrint el mapa…")); setTimeout(() => { location.href = nav; }, 1200); }
   };
@@ -230,6 +260,8 @@ addEventListener("hashchange", () => location.reload());
     };
     pinta(0, true);
     pinta(1, false);
+    if (te("gcal")) add(btn(so === "iphone" ? "googlecalendar://" : "https://calendar.google.com/calendar/r", "📆 Obrir el meu calendari", "sec"));
+    else if (te("applecal") && so === "iphone") add(btn("calshow://", "📆 Obrir el calendari", "sec"));
   };
 
   R["foto-guia"] = () => {
@@ -256,8 +288,40 @@ addEventListener("hashchange", () => location.reload());
       }
       add(c);
     } else demo(falta);
+    if (so === "android") add(btn("intent:#Intent;action=android.settings.WIFI_SETTINGS;end", "⚙️ Obrir els ajustos de wifi", "sec"));
     add(list(base.passos, true));
-    add(el("p", { class: "nota" }, "Una pàgina web no pot connectar el mòbil al wifi tota sola. En Android es pot gravar la xarxa en una etiqueta a banda i connecta amb un toc."));
+    add(el("p", { class: "nota" }, "Una pàgina web no pot connectar el mòbil al wifi tota sola. En Android, si la xarxa es grava directament a l'etiqueta, connecta amb un toc."));
+  };
+
+  R.ubicacio = () => {
+    const c = merge("contactes").filter(x => telOk(x.tel));
+    if (!c.length) return demo(falta);
+    const zona = el("div");
+    const b = el("button", { class: "btn" }, "📍 Buscar on estic");
+    b.onclick = () => {
+      b.textContent = "Buscant…";
+      if (!navigator.geolocation) { b.textContent = "Aquest mòbil no dona la ubicació"; return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude: la, longitude: lo } = pos.coords;
+        const mapa = `https://maps.google.com/?q=${la.toFixed(5)},${lo.toFixed(5)}`;
+        const text = (d.text || "Estic ací:") + " " + mapa;
+        b.remove();
+        zona.append(card("He trobat on estàs. Toca a qui li ho vols enviar."));
+        c.forEach(x => zona.append(btn(missatge(x.tel, text, d.canal), "📤 Enviar a " + (x.nom || x.tel))));
+        zona.append(btn(mapa, "🗺️ Veure-ho al mapa", "sec"));
+      }, () => { b.textContent = "📍 Torna-ho a provar"; zona.prepend(el("div", { class: "demo" }, "Cal donar permís d'ubicació quan el mòbil ho pregunte.")); },
+      { enableHighAccuracy: true, timeout: 15000 });
+    };
+    add(b, zona);
+    add(...callBtns(c, "sec"));
+  };
+
+  R.bluetooth = () => {
+    const ap = arr(d.aparells);
+    if (ap.length) add(card(el("div", { class: "lbl" }, "Els teus aparells"), el("ul", {}, ...ap.map(a => el("li", {}, a.nom)))));
+    if (so === "android") add(btn("intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end", "⚙️ Obrir el Bluetooth"));
+    add(list(base.passos, true));
+    if (!ap.length) demo("Exemple general. Amb les dades de la persona ací eixiran els seus aparells.");
   };
 
   R.estafes = () => {
@@ -330,7 +394,7 @@ addEventListener("hashchange", () => location.reload());
   R.enllacos = () => {
     const ls = merge("enllacos").filter(l => urlOk(l.url));
     if (!ls.length) return demo(falta);
-    ls.forEach(l => add(btn(urlOk(l.url), "▶️ " + l.nom)));
+    ls.forEach(l => add(btn(obrirMusica(urlOk(l.url)), "▶️ " + l.nom)));
   };
 
   const fotos = fs => fs.filter(f => imgOk(f.img)).forEach(f =>
