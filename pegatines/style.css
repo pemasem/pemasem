@@ -1,64 +1,178 @@
-:root { --c: #0E5C58; --bg: #faf8f4; --ink: #1d1d1b; --muted: #666; }
+/* Pegatines NFC: mateixa estètica que el full imprés (adhesiu rodó amb anell de color).
+   Pensat per a gent gran: lletra grossa, Atkinson Hyperlegible, botons de 72 px, contrast alt. */
+:root {
+  --c: #0E5C58;
+  --ink: #1b1f1e;
+  --muted: #5f6664;
+  --line: rgba(20, 30, 28, .08);
+  --surface: #ffffff;
+  --page: #f6f4ef;
+  --radius: 22px;
+  --shadow: 0 1px 2px rgba(16, 24, 22, .06), 0 10px 28px rgba(16, 24, 22, .07);
+  --tint: color-mix(in srgb, var(--c) 10%, #fff);
+  --tint2: color-mix(in srgb, var(--c) 18%, #fff);
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 20px/1.45 Inter, system-ui, sans-serif; }
-main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-.hero { text-align: center; padding: 16px 0 8px; }
-.emo { font-size: 84px; line-height: 1; }
-h1 { font-size: 34px; margin: 12px 0 0; line-height: 1.1; color: var(--c); }
-.es { color: var(--muted); font-size: 17px; margin: 4px 0 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink);
+  font: 20px/1.45 "Atkinson Hyperlegible", Inter, system-ui, sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--tint2) 0%, transparent 60%),
+    var(--page);
+  background-attachment: fixed;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 560px; margin: 0 auto; padding: 20px 16px 56px; }
+
+/* ---------- capçalera: l'adhesiu ---------- */
+.hero { text-align: center; padding: 18px 0 6px; }
+.emo {
+  width: 148px; height: 148px; margin: 0 auto; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 72px; line-height: 1;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 11px var(--c), 0 0 0 6px var(--surface), 0 0 0 7px var(--line), var(--shadow);
+  position: relative;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+.num {
+  position: absolute; right: -2px; bottom: 6px;
+  background: var(--c); color: #fff; font: 700 15px/1 "Atkinson Hyperlegible", sans-serif;
+  padding: 6px 10px; border-radius: 999px; box-shadow: 0 0 0 4px var(--surface);
+}
+h1 { font-size: 34px; margin: 22px 0 0; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); }
+.es { color: var(--muted); font-size: 17px; margin: 6px 0 0; }
 .per { font-size: 24px; font-weight: 700; margin: 10px 0 0; }
-.btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 76px; margin: 20px 0 0;
-  border-radius: 18px; background: var(--c); color: #fff; font: inherit; font-size: 26px; font-weight: 800; text-decoration: none; border: 0; cursor: pointer; padding: 12px; text-align: center; }
-.btn.sec { background: #fff; color: var(--c); border: 3px solid var(--c); font-size: 22px; min-height: 64px; }
-.card { background: #fff; border-radius: 18px; padding: 18px 20px; margin: 20px 0 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); font-size: 22px; }
-ol, ul { margin: 0; padding-left: 28px; }
-li { margin: 10px 0; font-size: 22px; }
-.nota { font-size: 19px; color: var(--muted); margin: 18px 0 0; text-align: center; }
-.demo { background: #fff6e0; border: 2px dashed #d9a300; border-radius: 14px; padding: 12px 16px; font-size: 16px; margin: 20px 0 0; }
-.big { font-size: 30px; font-weight: 800; word-break: break-all; }
-.lbl { font-size: 16px; color: var(--muted); margin-top: 8px; }
-.joc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
-.joc button { aspect-ratio: 1; font-size: 40px; border-radius: 14px; border: 0; background: var(--c); cursor: pointer; }
-.joc button.open, .joc button.ok { background: #fff; box-shadow: inset 0 0 0 3px var(--c); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 20px; }
-.tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 16px 8px; background: #fff;
-  border-radius: 16px; border: 3px solid var(--c); text-decoration: none; color: var(--ink); font-weight: 700; font-size: 17px; }
-.tile span { font-size: 40px; }
-.intro { font-size: 18px; color: var(--muted); text-align: center; }
-footer { text-align: center; font-size: 14px; color: var(--muted); margin-top: 36px; }
-footer a { color: inherit; }
-h2.sec { font-size: 24px; margin: 28px 0 0; color: var(--c); }
+
+/* ---------- botons ---------- */
+.btn {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; margin: 14px 0 0;
+  padding: 12px 18px 12px 12px; border: 0; border-radius: var(--radius);
+  background: var(--c); color: #fff; text-decoration: none; text-align: left; cursor: pointer;
+  font: 700 23px/1.2 "Atkinson Hyperlegible", sans-serif;
+  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 8px 20px color-mix(in srgb, var(--c) 30%, transparent);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(.98); filter: brightness(.95); }
+.btn:focus-visible, .tab:focus-visible, .tile:focus-visible { outline: 4px solid color-mix(in srgb, var(--c) 45%, #fff); outline-offset: 3px; }
+.btn .ic {
+  flex: none; width: 52px; height: 52px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+  background: rgba(255,255,255,.18);
+}
+.btn .tx { flex: 1; }
+.btn::after { content: "›"; font-size: 34px; line-height: 1; opacity: .7; padding-left: 4px; }
+button.btn::after { content: none; }
+.btn:not(:has(.ic)) { justify-content: center; text-align: center; padding-left: 18px; }
+.btn.sec {
+  background: var(--surface); color: var(--c); min-height: 66px; font-size: 21px;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 35%, #fff), var(--shadow);
+}
+.btn.sec .ic { background: var(--tint); }
+.btn[disabled] { opacity: .6; }
+
+/* ---------- targetes i llistes ---------- */
+.card {
+  background: var(--surface); border-radius: var(--radius); padding: 20px 22px; margin: 16px 0 0;
+  box-shadow: var(--shadow); font-size: 22px;
+}
+.card .btn { margin-top: 14px; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+.card li { position: relative; padding: 10px 0 10px 44px; font-size: 22px; border-top: 1px solid var(--line); }
+.card li:first-child { border-top: 0; }
+.card ul li::before {
+  content: ""; position: absolute; left: 10px; top: 21px; width: 12px; height: 12px; border-radius: 50%; background: var(--c);
+}
+.card ol { counter-reset: n; }
+.card ol li { counter-increment: n; }
+.card ol li::before {
+  content: counter(n); position: absolute; left: 0; top: 9px; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--tint); color: var(--c); font: 700 17px/32px "Atkinson Hyperlegible", sans-serif; text-align: center;
+}
+.nota { font-size: 18px; color: var(--muted); margin: 18px 4px 0; text-align: center; }
+.demo {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #fff8e6; color: #6b4e00; border-radius: 16px; padding: 12px 16px; font-size: 16px; margin: 16px 0 0;
+  box-shadow: inset 0 0 0 1px #f3d98a;
+}
+.demo::before { content: "ℹ️"; }
+.big { font-size: 30px; font-weight: 700; word-break: break-word; letter-spacing: .01em; }
+.lbl { font-size: 15px; color: var(--muted); margin-top: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+h2.sec { font-size: 23px; margin: 30px 4px 0; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+h2.sec::before { content: ""; width: 6px; height: 24px; border-radius: 3px; background: var(--c); }
 h2.sec.pet { font-size: 19px; color: var(--muted); }
-.card .btn { margin-top: 12px; }
-.estat { font-weight: 800; font-size: 17px; }
-.estat.ok { color: #1b7d33; } .estat.gu { color: #5b3fa0; } .estat.off { color: #999; }
-.tabs { display: flex; gap: 10px; margin-top: 18px; }
-.tab { flex: 1; font: inherit; font-weight: 800; font-size: 20px; padding: 12px; border-radius: 14px; border: 3px solid var(--c); background: #fff; color: var(--c); cursor: pointer; }
+.tit { font-weight: 700; margin-bottom: 6px; }
+footer { text-align: center; font-size: 15px; color: var(--muted); margin-top: 40px; }
+footer a { color: inherit; }
+
+/* ---------- farmàcies ---------- */
+.estat { display: inline-block; font-weight: 700; font-size: 15px; padding: 5px 12px; border-radius: 999px; margin-bottom: 8px; }
+.estat.ok { color: #14532d; background: #dcfce7; }
+.estat.gu { color: #4c1d95; background: #ede9fe; }
+.estat.off { color: #57534e; background: #f1f0ee; }
+
+/* ---------- pastilles ---------- */
+.tabs { display: flex; gap: 6px; margin-top: 20px; padding: 6px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
+.tab { flex: 1; font: 700 20px "Atkinson Hyperlegible", sans-serif; padding: 12px; border-radius: 13px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .tab.on { background: var(--c); color: #fff; }
-.mom { font-weight: 800; font-size: 20px; margin-bottom: 6px; }
-.pill { display: flex; align-items: center; gap: 14px; padding: 10px 0; font-size: 22px; border-top: 1px solid #eee; cursor: pointer; }
+.mom { font-weight: 700; font-size: 20px; margin-bottom: 4px; }
+.pill { display: flex; align-items: center; gap: 14px; padding: 12px 0; font-size: 22px; border-top: 1px solid var(--line); cursor: pointer; }
 .chk { width: 34px; height: 34px; accent-color: var(--c); flex: none; }
-.foto { position: relative; margin-top: 20px; border-radius: 16px; overflow: hidden; background: #fff; }
+
+/* ---------- fotos ---------- */
+.foto { position: relative; margin-top: 18px; border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
 .foto img { display: block; width: 100%; }
-.marca { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: #ffd400; color: #111;
-  font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #111; }
-.llegenda li::marker { font-weight: 800; }
-.fig { margin: 20px 0 0; background: #fff; border-radius: 16px; overflow: hidden; }
+.marca {
+  position: absolute; transform: translate(-50%, -50%); width: 32px; height: 32px; border-radius: 50%;
+  background: #ffd400; color: #111; font: 700 17px/1 "Atkinson Hyperlegible", sans-serif;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #111, 0 4px 10px rgba(0,0,0,.35);
+}
+.card ol.llegenda li::before { background: #ffd400; color: #111; box-shadow: 0 0 0 2px #111; }
+.fig { margin: 16px 0 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
 .fig img { display: block; width: 100%; }
-.fig figcaption { padding: 10px 16px; font-size: 19px; }
-.tit { font-weight: 800; margin-bottom: 6px; }
+.fig figcaption { padding: 12px 18px; font-size: 19px; }
+
+/* ---------- temps ---------- */
 .temps { text-align: center; }
-.tico { font-size: 80px; line-height: 1.1; }
-.tgran { font-size: 64px; font-weight: 800; line-height: 1; }
-.dies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-.dia { background: #fff; border-radius: 14px; padding: 12px 6px; text-align: center; font-size: 17px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-.dico { font-size: 36px; }
-.sdk { display: grid; margin-top: 16px; border: 3px solid #222; border-radius: 8px; overflow: hidden; background: #222; gap: 1px; }
+.tico { font-size: 84px; line-height: 1.1; }
+.tgran { font-size: 72px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.dies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.dia { background: var(--surface); border-radius: 18px; padding: 14px 6px; text-align: center; font-size: 17px; box-shadow: var(--shadow); }
+.dico { font-size: 38px; }
+
+/* ---------- jocs ---------- */
+.joc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+.joc button { aspect-ratio: 1; font-size: 40px; border-radius: 16px; border: 0; background: var(--c); cursor: pointer; box-shadow: var(--shadow); }
+.joc button.open, .joc button.ok { background: var(--surface); box-shadow: inset 0 0 0 3px var(--c); }
+.sdk { display: grid; margin-top: 16px; border: 3px solid #222; border-radius: 12px; overflow: hidden; background: #222; gap: 1px; }
 .sdk.n9 { grid-template-columns: repeat(9, 1fr); } .sdk.n4 { grid-template-columns: repeat(4, 1fr); }
-.cel { aspect-ratio: 1; border: 0; background: #fff; font: inherit; font-weight: 700; color: var(--c); cursor: pointer; padding: 0; }
+.cel { aspect-ratio: 1; border: 0; background: #fff; font: 700 1em "Atkinson Hyperlegible", sans-serif; color: var(--c); cursor: pointer; padding: 0; }
 .sdk.n9 .cel { font-size: 22px; } .sdk.n4 .cel { font-size: 36px; }
 .cel.fixa { color: #222; background: #f1efe9; cursor: default; }
 .cel.sel { background: #ffe98a; } .cel.mal { color: #C62828; }
 .cel.bd { margin-right: 2px; } .cel.bb { margin-bottom: 2px; }
 .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
-.pad button { font: inherit; font-size: 26px; font-weight: 800; padding: 12px 0; border-radius: 12px; border: 0; background: var(--c); color: #fff; cursor: pointer; }
+.pad button { font: 700 26px "Atkinson Hyperlegible", sans-serif; padding: 12px 0; border-radius: 14px; border: 0; background: var(--c); color: #fff; cursor: pointer; }
+
+/* ---------- portada: catàleg d'adhesius ---------- */
+.intro { font-size: 18px; color: var(--muted); text-align: center; margin: 14px 8px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 12px; margin-top: 24px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  text-decoration: none; color: var(--ink); font-weight: 700; font-size: 16px; line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+.tile .st {
+  width: 104px; height: 104px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 46px; background: var(--surface); position: relative;
+  box-shadow: inset 0 0 0 8px var(--cc), 0 0 0 4px var(--surface), 0 0 0 5px var(--line), var(--shadow);
+  transition: transform .15s ease;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+.tile:active .st { transform: scale(.95); }
+.tile .n { position: absolute; right: -4px; bottom: 0; background: var(--cc); color: #fff; font: 700 12px/1 "Atkinson Hyperlegible", sans-serif; padding: 5px 8px; border-radius: 999px; box-shadow: 0 0 0 3px var(--surface); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

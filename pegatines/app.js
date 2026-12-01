@@ -95,7 +95,19 @@ addEventListener("hashchange", () => location.reload());
   };
 
   // ---------- capçalera ----------
-  add(el("div", { class: "hero" }, el("div", { class: "emo" }, base.emoji), el("h1", {}, base.ca), el("p", { class: "es" }, base.es)));
+  add(el("div", { class: "hero" }, el("div", { class: "emo" }, base.emoji, el("span", { class: "num" }, "#" + (cfg.pegatines.indexOf(base) + 1))),
+    el("h1", {}, base.ca), el("p", { class: "es" }, base.es)));
+
+  // Botons: la primera icona (emoji) va en una pastilla a l'esquerra.
+  const ICONA = /^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s+(.+)$/u;
+  const deco = b => {
+    if (b.querySelector(".ic")) return;
+    const m = b.textContent.match(ICONA);
+    if (!m) return;
+    b.textContent = "";
+    b.append(el("span", { class: "ic", "aria-hidden": "true" }, m[1]), el("span", { class: "tx" }, m[2]));
+  };
+  new MutationObserver(() => main.querySelectorAll(".btn").forEach(deco)).observe(main, { childList: true, subtree: true, characterData: true });
   if (errorDades) demo(errorDades);
 
   // ---------- per tipus ----------

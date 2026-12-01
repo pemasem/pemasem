@@ -10,8 +10,9 @@ HEAD = '''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E5C58">
 <title>{title}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 '''
@@ -20,7 +21,7 @@ for p in cfg["pegatines"]:
     (d / f'{p["id"]}.html').write_text(html, encoding="utf-8")
 
 tiles = "\n".join(
-    f'<a class="tile" style="border-color:{cfg["categories"][p["cat"]]}" href="{p["id"]}.html#k=pemasem"><span>{p["emoji"]}</span>#{n} {escape(p["ca"])}</a>'
+    f'<a class="tile" style="--cc:{cfg["categories"][p["cat"]]}" href="{p["id"]}.html#k=pemasem"><span class="st">{p["emoji"]}<span class="n">#{n}</span></span>{escape(p["ca"])}</a>'
     for n, p in enumerate(cfg["pegatines"], 1))
 index = HEAD.format(title="Pegatines NFC · Muro") + f'''<body>
 <main>
@@ -29,7 +30,7 @@ index = HEAD.format(title="Pegatines NFC · Muro") + f'''<body>
 <div class="grid">
 {tiles}
 </div>
-<a class="btn" href="pegatines-nfc.pdf">🖨️ Descarregar per a imprimir (A4)</a>
+<a class="btn" href="pegatines-nfc.pdf"><span class="ic" aria-hidden="true">🖨️</span><span class="tx">Descarregar per a imprimir (A4)</span></a>
 <footer>Pere Mataix Sempere · <a href="../proposta/">Proposta d'acompanyament digital</a> · <a href="editor.html">Editor</a></footer>
 </main>
 </body>
