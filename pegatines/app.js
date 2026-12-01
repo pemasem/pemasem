@@ -1,7 +1,8 @@
 // Pàgina d'una pegatina NFC.
 // La personalització va en el fragment de l'URL (#...): el navegador no l'envia mai
 // al servidor i no es guarda al repositori. Només la té l'etiqueta NFC de casa.
-// Exemple: cridar-fill.html#nom=Maria&tel=34600000000
+// Exemple en clar: cridar-fill.html#nom=Maria&tel=34600000000
+// Exemple xifrat:  cridar-fill.html#k=<clau>  (dades a persones/<id>.json, vegeu crypto.js)
 addEventListener("hashchange", () => location.reload());
 (async function () {
   const id = document.body.dataset.id;
@@ -12,10 +13,25 @@ addEventListener("hashchange", () => location.reload());
 
   const hp = new URLSearchParams(location.hash.slice(1));
   const p = Object.assign({}, base);
-  for (const k of ["nom", "tel", "text", "url", "adreca", "xarxa", "clau", "boto"]) {
-    if (hp.has(k)) p[k] = hp.get(k);
+  const FIELDS = ["nom", "tel", "text", "url", "adreca", "xarxa", "clau", "boto"];
+  let items = null, errorDades = null;
+
+  // Dades xifrades de la persona: #k=<clau>
+  if (hp.has("k")) {
+    try {
+      const key = hp.get("k");
+      const r = await fetch("persones/" + (await PEG.fileId(key)) + ".json", { cache: "no-cache" });
+      if (!r.ok) throw new Error("no trobat");
+      const dades = ((await PEG.decrypt(key, await r.json())).pegatines || {})[base.id] || {};
+      for (const k of FIELDS) if (dades[k]) p[k] = dades[k];
+      if (Array.isArray(dades.items) && dades.items.length) items = dades.items;
+    } catch (e) {
+      errorDades = "No s'han pogut llegir les dades d'aquesta pegatina. Avisa qui te la va instal·lar.";
+    }
   }
-  const items = hp.has("p") ? hp.get("p").split(";").map(s => s.trim()).filter(Boolean) : null;
+  // Personalització en clar (#nom=...&tel=...): té prioritat.
+  for (const k of FIELDS) if (hp.has(k)) p[k] = hp.get(k);
+  if (hp.has("p")) items = hp.get("p").split(";").map(s => s.trim()).filter(Boolean);
   const personal = [...hp.keys()].length > 0;
 
   document.documentElement.style.setProperty("--c", cfg.categories[p.cat] || "#0E5C58");
@@ -45,6 +61,7 @@ addEventListener("hashchange", () => location.reload());
 
   const tel = telOk(p.tel), url = urlOk(p.url);
   const falta = "Pegatina d'exemple: encara no està configurada per a cap persona.";
+  if (errorDades) demo(errorDades);
 
   switch (p.tipus) {
     case "tel":

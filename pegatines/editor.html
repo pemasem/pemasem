@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Editor de pegatines</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 760px; }
+  h2 { font-size: 22px; margin: 28px 0 8px; }
+  label { display: block; font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
+  input, textarea { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #ccc; border-radius: 10px; background: #fff; }
+  textarea { min-height: 90px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .row .btn { width: auto; flex: 1 1 200px; margin: 0; min-height: 56px; font-size: 19px; }
+  details { background: #fff; border-radius: 14px; margin: 10px 0; border-left: 8px solid var(--cc, #0E5C58); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  summary { cursor: pointer; padding: 14px 16px; font-weight: 800; font-size: 18px; }
+  summary small { font-weight: 400; color: #888; margin-left: 6px; }
+  details > div { padding: 0 16px 16px; }
+  .url { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .url input { font-size: 13px; }
+  .url button, .url a { flex: none; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 2px solid #0E5C58; background: #fff; color: #0E5C58; cursor: pointer; text-decoration: none; }
+  #estat { margin-top: 12px; font-size: 16px; min-height: 24px; }
+  #estat.err { color: #C62828; } #estat.ok { color: #0E5C58; }
+  .hint { font-size: 14px; color: #666; margin: 6px 0 0; }
+  .lleno { color: #0E5C58; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><div class="emo">🔐</div><h1>Editor de pegatines</h1>
+    <p class="es">Les dades es xifren al teu navegador. GitHub només guarda text il·legible.</p></div>
+
+  <h2>1. Clau de la persona</h2>
+  <label for="clau">Clau (és el que va gravat a l'etiqueta NFC)</label>
+  <input id="clau" class="mono" autocomplete="off" spellcheck="false">
+  <p class="hint">Mínim 12 caràcters. Si la perds, no es poden recuperar les dades.</p>
+  <div class="row">
+    <button class="btn sec" id="generar" type="button">🎲 Generar clau nova</button>
+    <button class="btn" id="obrir" type="button">Obrir</button>
+  </div>
+  <div id="estat"></div>
+
+  <section id="form" hidden>
+    <h2>2. Dades</h2>
+    <label for="etiqueta">Nom intern de la persona (només el veus tu)</label>
+    <input id="etiqueta" placeholder="p. ex. Maria, carrer Major">
+    <p class="hint">Deixa en blanc el que no calga: la pegatina farà servir el comportament general.</p>
+    <div id="pegs"></div>
+
+    <h2>3. Guardar</h2>
+    <label for="token">Token de GitHub (opcional, per a guardar directament)</label>
+    <input id="token" type="password" class="mono" autocomplete="off" placeholder="github_pat_...">
+    <p class="hint">Token "fine-grained" només per al repositori pemasem/pemasem amb permís Contents: Read and write. Es guarda només en aquesta pestanya.</p>
+    <div class="row">
+      <button class="btn" id="guardar" type="button">💾 Guardar a GitHub</button>
+      <button class="btn sec" id="descarregar" type="button">⬇️ Descarregar JSON</button>
+    </div>
+    <p class="hint" id="ruta"></p>
+  </section>
+
+  <footer><a href="./">Totes les pegatines</a></footer>
+</main>
+<script src="crypto.js"></script>
+<script>
+(async function () {
+  const OWNER = "pemasem", REPO = "pemasem", BRANCH = "main", DIR = "pegatines/persones";
+  const BASE = new URL("./", location.href).href;
+  const LABELS = { nom: "Nom que es mostra", tel: "Telèfon (amb prefix, p. ex. 34600000000)", text: "Missatge de WhatsApp",
+    url: "Enllaç (https://...)", adreca: "Adreça de casa", xarxa: "Nom de la xarxa wifi", clau: "Contrasenya del wifi",
+    items: "Llista (una línia per element)" };
+  const PER_TIPUS = { tel: ["nom", "tel"], wa: ["nom", "tel", "text"], video: ["nom", "url"], maps: ["adreca", "tel"],
+    info: ["items", "tel", "nom"], llista: ["items", "tel"], guia: ["items", "tel"], wifi: ["xarxa", "clau"],
+    link: ["url", "tel"], joc: [] };
+
+  const $ = s => document.querySelector(s);
+  const cfg = await (await fetch("config.json", { cache: "no-cache" })).json();
+  let key = null, id = null, sha = null;
+  try { $("#token").value = sessionStorage.getItem("peg_token") || ""; } catch {}
+
+  const estat = (t, cls = "") => { $("#estat").textContent = t; $("#estat").className = cls; };
+  const el = (tag, attrs = {}, text) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const tagUrl = pid => BASE + pid + ".html#k=" + encodeURIComponent(key);
+  const token = () => $("#token").value.trim();
+  const api = (path, opts = {}) => fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
+    ...opts, headers: { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
+
+  $("#generar").onclick = () => { $("#clau").value = PEG.newKey(); };
+  $("#token").oninput = () => { try { sessionStorage.setItem("peg_token", token()); } catch {} };
+
+  async function llegir() {
+    // Amb token es llig de l'API (sense esperar el desplegament de Pages).
+    if (token()) {
+      const r = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("GitHub ha respost " + r.status);
+      const j = await r.json();
+      sha = j.sha;
+      return JSON.parse(atob(j.content.replace(/\n/g, "")));
+    }
+    const r = await fetch("persones/" + id + ".json", { cache: "no-cache" });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("Error " + r.status);
+    return r.json();
+  }
+
+  $("#obrir").onclick = async () => {
+    const k = $("#clau").value.trim();
+    if (!k) { estat("Escriu una clau.", "err"); return; }
+    if (k.length < 12 && !confirm("Una clau curta es pot endevinar. Només per a proves. Continuar?")) return;
+    estat("Obrint…");
+    key = k; sha = null;
+    try {
+      id = await PEG.fileId(key);
+      const file = await llegir();
+      let dades = { etiqueta: "", pegatines: {} };
+      if (file) {
+        try { dades = await PEG.decrypt(key, file); }
+        catch { estat("El fitxer existeix però no s'ha pogut desxifrar.", "err"); return; }
+        estat("Persona trobada. Pots editar les dades.", "ok");
+      } else {
+        estat("No hi ha cap persona amb aquesta clau. Omple les dades i guarda per a donar-la d'alta.", "ok");
+      }
+      pintar(dades);
+    } catch (e) { estat(e.message, "err"); }
+  };
+
+  function pintar(dades) {
+    $("#etiqueta").value = dades.etiqueta || "";
+    const cont = $("#pegs");
+    cont.textContent = "";
+    cfg.pegatines.forEach((p, i) => {
+      const val = (dades.pegatines || {})[p.id] || {};
+      const det = el("details", { "data-id": p.id, style: "--cc:" + cfg.categories[p.cat] });
+      const sum = el("summary", {}, "#" + (i + 1) + " " + p.emoji + " " + p.ca);
+      const omplit = Object.values(val).some(v => Array.isArray(v) ? v.length : v);
+      sum.append(el("small", { class: omplit ? "lleno" : "" }, omplit ? "● configurada" : "general"));
+      det.append(sum);
+      const body = el("div");
+      const camps = PER_TIPUS[p.tipus] || [];
+      if (!camps.length) body.append(el("p", { class: "hint" }, "No necessita dades."));
+      camps.forEach(c => {
+        const fid = p.id + "__" + c;
+        body.append(el("label", { for: fid }, LABELS[c]));
+        const inp = c === "items" ? el("textarea", { id: fid, "data-c": c }) : el("input", { id: fid, "data-c": c });
+        inp.value = c === "items" ? (val.items || []).join("\n") : (val[c] || "");
+        if (c === "items" && p.exemple) inp.placeholder = p.exemple.join("\n");
+        body.append(inp);
+      });
+      const u = el("div", { class: "url" });
+      const ui = el("input", { readonly: "", value: tagUrl(p.id) });
+      const copy = el("button", { type: "button" }, "Copiar");
+      copy.onclick = async () => { try { await navigator.clipboard.writeText(ui.value); copy.textContent = "Copiat ✓"; } catch { ui.select(); } };
+      u.append(ui, copy, el("a", { href: tagUrl(p.id), target: "_blank" }, "Provar"));
+      body.append(el("label", {}, "URL per a gravar a l'etiqueta NFC"), u);
+      det.append(body);
+      cont.append(det);
+    });
+    $("#ruta").textContent = "Fitxer: " + DIR + "/" + id + ".json";
+    $("#form").hidden = false;
+  }
+
+  function recollir() {
+    const out = { etiqueta: $("#etiqueta").value.trim(), pegatines: {}, actualitzat: new Date().toISOString() };
+    document.querySelectorAll("#pegs details").forEach(det => {
+      const v = {};
+      det.querySelectorAll("[data-c]").forEach(inp => {
+        if (inp.dataset.c === "items") {
+          const l = inp.value.split("\n").map(s => s.trim()).filter(Boolean);
+          if (l.length) v.items = l;
+        } else if (inp.value.trim()) v[inp.dataset.c] = inp.value.trim();
+      });
+      if (Object.keys(v).length) out.pegatines[det.dataset.id] = v;
+    });
+    return out;
+  }
+
+  $("#descarregar").onclick = async () => {
+    const file = await PEG.encrypt(key, recollir());
+    const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" })), download: id + ".json" });
+    a.click();
+    estat("Descarregat. Puja'l a " + DIR + "/ del repositori.", "ok");
+  };
+
+  $("#guardar").onclick = async () => {
+    if (!token()) { estat("Cal un token de GitHub per a guardar directament. Si no, descarrega el JSON.", "err"); return; }
+    estat("Guardant…");
+    try {
+      if (!sha) {
+        const r = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
+        if (r.ok) sha = (await r.json()).sha;
+      }
+      const file = await PEG.encrypt(key, recollir());
+      const body = { message: "Pegatines: actualitza dades xifrades", branch: BRANCH,
+        content: btoa(JSON.stringify(file, null, 2)) };
+      if (sha) body.sha = sha;
+      const r = await api(DIR + "/" + id + ".json", { method: "PUT", body: JSON.stringify(body) });
+      if (!r.ok) throw new Error("GitHub ha respost " + r.status + ". Revisa el token.");
+      sha = (await r.json()).content.sha;
+      estat("Guardat ✓. Les pegatines ho mostraran en un o dos minuts.", "ok");
+    } catch (e) { estat(e.message, "err"); }
+  };
+
+  const ini = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (ini) { $("#clau").value = ini; $("#obrir").click(); }
+})();
+</script>
+</body>
+</html>
