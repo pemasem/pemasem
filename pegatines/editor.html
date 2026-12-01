@@ -34,6 +34,9 @@
   .url button, .url a { flex: none; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 2px solid #0E5C58; background: #fff; color: #0E5C58; cursor: pointer; text-decoration: none; }
   #estat { margin-top: 12px; font-size: 16px; min-height: 24px; }
   #estat.err { color: #C62828; } #estat.ok { color: #0E5C58; }
+  #estat2 { margin-top: 14px; font-size: 18px; font-weight: 700; border-radius: 12px; padding: 0; }
+  #estat2.ok, #estat2.err, #estat2.wait { padding: 14px 16px; }
+  #estat2.ok { background: #e3f4e6; color: #1b5e20; } #estat2.err { background: #fdecea; color: #b71c1c; } #estat2.wait { background: #f1efe9; color: #555; }
   .hint { font-size: 14px; color: #666; margin: 6px 0 0; }
   .xip { background: #eef6f5; border-radius: 12px; padding: 10px 14px; margin-top: 14px; font-size: 15px; }
   .xip b { color: #0E5C58; }
@@ -69,12 +72,13 @@
 
     <h2>3. Guardar</h2>
     <label for="token">Token de GitHub (per a guardar directament)</label>
-    <input id="token" type="password" class="mono" autocomplete="off" placeholder="github_pat_...">
-    <p class="hint">Token "fine-grained" només per al repositori pemasem/pemasem amb permís Contents: Read and write. Es guarda només en aquesta pestanya.</p>
+    <input id="token" type="password" class="mono" autocomplete="new-password" placeholder="github_pat_...">
+    <p class="hint">Token "fine-grained" només per al repositori pemasem/pemasem amb permís Contents: Read and write. No es guarda enlloc: després de guardar s'esborra i, si recarregues la pàgina, l'has de tornar a posar.</p>
     <div class="row">
       <button class="btn" id="guardar" type="button">💾 Guardar a GitHub</button>
       <button class="btn sec" id="descarregar" type="button">⬇️ Descarregar JSON</button>
     </div>
+    <div id="estat2" role="status" aria-live="polite"></div>
     <p class="hint" id="ruta"></p>
   </section>
 
@@ -308,7 +312,8 @@
   // ---------- estat ----------
   const cfg = await (await fetch("config.json", { cache: "no-cache" })).json();
   let key = null, id = null, sha = null, getters = [];
-  try { $("#token").value = sessionStorage.getItem("peg_token") || ""; } catch {}
+  // El token no es guarda mai al navegador. Esborrem el que puguen haver deixat versions anteriors.
+  try { sessionStorage.removeItem("peg_token"); } catch {}
   const estat = (t, cls = "") => { $("#estat").textContent = t; $("#estat").className = cls; };
   const tagUrl = pid => BASE + pid + ".html#k=" + encodeURIComponent(key);
   const token = () => $("#token").value.trim();
@@ -316,7 +321,6 @@
     ...opts, headers: { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
 
   $("#generar").onclick = () => { $("#clau").value = PEG.newKey(); };
-  $("#token").oninput = () => { try { sessionStorage.setItem("peg_token", token()); } catch {} };
 
   async function llegir() {
     if (token()) {
@@ -413,25 +417,48 @@
   $("#descarregar").onclick = async () => {
     const file = await PEG.encrypt(key, recollir());
     el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" })), download: id + ".json" }).click();
-    estat("Descarregat. Puja'l a " + DIR + "/ del repositori.", "ok");
+    guardat("Descarregat. Puja'l a " + DIR + "/ del repositori.", "ok");
+  };
+
+  // Missatge al costat dels botons de guardar (el de dalt no es veu des d'ací).
+  const guardat = (t, cls) => {
+    const e = $("#estat2");
+    e.textContent = t; e.className = cls;
+    e.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const ERRORS = {
+    401: "El token no és vàlid o ha caducat. Fes-ne un de nou.",
+    403: "El token no té permís per a escriure. Ha de tindre «Contents: Read and write» per a pemasem/pemasem.",
+    404: "El token no té accés al repositori pemasem/pemasem.",
+    409: "Algú ha guardat canvis mentrestant. Torna a obrir la persona i repeteix els canvis.",
+    422: "El fitxer ha canviat a GitHub des que el vas obrir. Torna a obrir la persona i repeteix els canvis.",
   };
 
   $("#guardar").onclick = async () => {
-    if (!token()) { estat("Cal un token de GitHub per a guardar directament. Si no, descarrega el JSON.", "err"); return; }
-    estat("Guardant…");
+    if (!token()) { guardat("Cal un token de GitHub per a guardar directament. Si no, descarrega el JSON.", "err"); return; }
+    const boto = $("#guardar");
+    boto.disabled = true;
+    guardat("Guardant…", "wait");
     try {
       if (!sha) {
         const r = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
         if (r.ok) sha = (await r.json()).sha;
+        else if (r.status !== 404) throw new Error(ERRORS[r.status] || "GitHub ha respost " + r.status + ".");
       }
       const file = await PEG.encrypt(key, recollir());
       const body = { message: "Pegatines: actualitza dades xifrades", branch: BRANCH, content: btoa(JSON.stringify(file)) };
       if (sha) body.sha = sha;
       const r = await api(DIR + "/" + id + ".json", { method: "PUT", body: JSON.stringify(body) });
-      if (!r.ok) throw new Error("GitHub ha respost " + r.status + ". Revisa el token.");
+      if (!r.ok) throw new Error(ERRORS[r.status] || "GitHub ha respost " + r.status + ". No s'ha guardat.");
       sha = (await r.json()).content.sha;
-      estat("Guardat ✓. Les pegatines ho mostraran en un o dos minuts.", "ok");
-    } catch (e) { estat(e.message, "err"); }
+      // Guardat: oblidem el token perquè no quede a la pestanya.
+      $("#token").value = "";
+      guardat("✅ Guardat a GitHub. Les pegatines ho mostraran en un o dos minuts. El token s'ha esborrat d'aquesta pàgina.", "ok");
+    } catch (e) {
+      guardat("❌ No s'ha guardat. " + (e instanceof TypeError ? "No hi ha connexió amb GitHub." : e.message), "err");
+    } finally {
+      boto.disabled = false;
+    }
   };
 
   const ini = new URLSearchParams(location.hash.slice(1)).get("k");
