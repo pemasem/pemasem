@@ -1,5 +1,10 @@
 {
   "titol": "Acompanyament digital · Muro",
+  "lloc_defecte": {
+    "nom": "Muro d'Alcoi",
+    "lat": 38.78,
+    "lon": -0.44
+  },
   "categories": {
     "sos": "#C62828",
     "com": "#0E5C58",
@@ -8,68 +13,340 @@
     "oci": "#7B3FA0"
   },
   "pegatines": [
-    { "id": "emergencies", "cat": "sos", "emoji": "🚨", "ca": "Emergències", "es": "Llamar al 112",
-      "tipus": "tel", "tel": "112", "boto": "Trucar al 112",
-      "nota": "Digues on estàs i què passa. No penges fins que t'ho diguen." },
-    { "id": "cridar-fill", "cat": "com", "emoji": "📞", "ca": "Cridar al meu fill/a", "es": "Llamar a mi hijo/a",
-      "tipus": "tel", "boto": "Trucar" },
-    { "id": "cridar-net", "cat": "com", "emoji": "📞", "ca": "Cridar al meu net/a", "es": "Llamar a mi nieto/a",
-      "tipus": "tel", "boto": "Trucar" },
-    { "id": "whatsapp", "cat": "com", "emoji": "💬", "ca": "WhatsApp", "es": "Enviar WhatsApp",
-      "tipus": "wa", "text": "Hola! ", "boto": "Escriure-li" },
-    { "id": "videotrucada", "cat": "com", "emoji": "🎥", "ca": "Videotrucada", "es": "Videollamada",
-      "tipus": "video", "boto": "Començar la videotrucada",
-      "passos": ["Obri WhatsApp.", "Toca el nom de la persona.", "Toca la càmera de dalt a la dreta.", "Espera que conteste i mira la pantalla."] },
-    { "id": "estic-be", "cat": "com", "emoji": "👍", "ca": "Estic bé", "es": "Aviso a la familia",
-      "tipus": "wa", "text": "Estic bé 👍", "boto": "Avisar que estic bé" },
-    { "id": "cita-metge", "cat": "sal", "emoji": "🩺", "ca": "Cita al metge", "es": "Cita médica",
-      "tipus": "link", "url": "https://www.san.gva.es/", "boto": "Demanar cita",
-      "nota": "Tin a mà la targeta SIP." },
-    { "id": "farmacia", "cat": "sal", "emoji": "⚕️", "ca": "Farmàcia", "es": "Llamar a la farmacia",
-      "tipus": "tel", "boto": "Trucar a la farmàcia",
-      "url": "https://www.google.com/search?q=farm%C3%A0cia+de+gu%C3%A0rdia+Muro+d%27Alcoi", "boto_url": "Farmàcia de guàrdia" },
-    { "id": "taxi", "cat": "com", "emoji": "🚕", "ca": "Taxi", "es": "Pedir un taxi",
-      "tipus": "tel", "boto": "Demanar un taxi",
-      "url": "https://www.google.com/search?q=taxi+Muro+d%27Alcoi", "boto_url": "Buscar taxi" },
-    { "id": "ajuntament", "cat": "com", "emoji": "🏛️", "ca": "Ajuntament", "es": "Servicios Sociales",
-      "tipus": "tel", "boto": "Trucar a l'Ajuntament",
-      "url": "https://www.vilademuro.net/", "boto_url": "Web de l'Ajuntament" },
-    { "id": "tornar-casa", "cat": "gui", "emoji": "🏠", "ca": "Tornar a casa", "es": "Volver a casa (mapa)",
-      "tipus": "maps", "boto": "Com torne a casa?",
-      "nota": "Si et perds, entra en una botiga i ensenya aquesta pantalla." },
-    { "id": "info-medica", "cat": "sos", "emoji": "❤️", "ca": "Informació mèdica", "es": "Para quien me ayude",
+    {
+      "id": "emergencies",
+      "cat": "sos",
+      "emoji": "🚨",
+      "ca": "Emergències",
+      "es": "Llamar al 112",
+      "tipus": "tel",
+      "tel": "112",
+      "boto": "Trucar al 112",
+      "nota": "Digues on estàs i què passa. No penges fins que t'ho diguen."
+    },
+    {
+      "id": "cridar-fill",
+      "cat": "com",
+      "emoji": "📞",
+      "ca": "Cridar als fills",
+      "es": "Llamar a mis hijos",
+      "tipus": "contactes"
+    },
+    {
+      "id": "cridar-net",
+      "cat": "com",
+      "emoji": "📞",
+      "ca": "Cridar als nets",
+      "es": "Llamar a mis nietos",
+      "tipus": "contactes"
+    },
+    {
+      "id": "whatsapp",
+      "cat": "com",
+      "emoji": "💬",
+      "ca": "WhatsApp",
+      "es": "Enviar WhatsApp",
+      "tipus": "wa",
+      "text": "Hola! "
+    },
+    {
+      "id": "videotrucada",
+      "cat": "com",
+      "emoji": "🎥",
+      "ca": "Videotrucada",
+      "es": "Videollamada",
+      "tipus": "video",
+      "passos": [
+        "Toca el nom de la persona: s'obri WhatsApp.",
+        "Toca la càmera 🎥 de dalt a la dreta.",
+        "Espera que conteste i mira la pantalla."
+      ]
+    },
+    {
+      "id": "estic-be",
+      "cat": "com",
+      "emoji": "👍",
+      "ca": "Estic bé",
+      "es": "Aviso a la familia",
+      "tipus": "wa",
+      "text": "Estic bé 👍"
+    },
+    {
+      "id": "cita-metge",
+      "cat": "sal",
+      "emoji": "🩺",
+      "ca": "Cita al metge",
+      "es": "Cita médica",
+      "tipus": "cita",
+      "url": "https://www.tramita.gva.es/ctt-att-atr/asistente/iniciarTramite.html?tramite=CS-SOLOCITASIP&version=5&idioma=es&idProcGuc=2888&idSubfaseGuc=SOLICITUD&idCatGuc=PR",
+      "nota": "Necessitaràs el número SIP de la targeta sanitària i la data de naixement."
+    },
+    {
+      "id": "farmacia",
+      "cat": "sal",
+      "emoji": "⚕️",
+      "ca": "Farmàcia",
+      "es": "Farmacia abierta o de guardia",
+      "tipus": "farmacies",
+      "url": "https://www.google.com/search?q=farm%C3%A0cia+de+gu%C3%A0rdia+Muro+d%27Alcoi"
+    },
+    {
+      "id": "taxi",
+      "cat": "com",
+      "emoji": "🚕",
+      "ca": "Taxi",
+      "es": "Pedir un taxi",
+      "tipus": "contactes",
+      "url": "https://www.google.com/search?q=taxi+Muro+d%27Alcoi",
+      "boto_url": "Buscar taxi"
+    },
+    {
+      "id": "ajuntament",
+      "cat": "com",
+      "emoji": "🏛️",
+      "ca": "Ajuntament",
+      "es": "Ayuntamiento",
+      "tipus": "contactes",
+      "url": "https://www.vilademuro.net/",
+      "boto_url": "Web de l'Ajuntament",
+      "contactes": [
+        {
+          "nom": "Ajuntament (centraleta)",
+          "tel": "965530557"
+        },
+        {
+          "nom": "Serveis Socials",
+          "tel": "966516104"
+        }
+      ]
+    },
+    {
+      "id": "tornar-casa",
+      "cat": "gui",
+      "emoji": "🏠",
+      "ca": "Tornar a casa",
+      "es": "Volver a casa",
+      "tipus": "maps",
+      "nota": "Si et perds, entra en una botiga i ensenya aquesta pantalla."
+    },
+    {
+      "id": "info-medica",
+      "cat": "sos",
+      "emoji": "❤️",
+      "ca": "Informació mèdica",
+      "es": "Para quien me ayude",
       "tipus": "info",
-      "exemple": ["Nom: Maria Exemple", "Al·lèrgies: penicil·lina", "Medicació: Sintrom", "Contacte: filla, 600 000 000"] },
-    { "id": "pastilles", "cat": "sal", "emoji": "💊", "ca": "Pastilles d'avui", "es": "Pastillas de hoy",
-      "tipus": "llista",
-      "exemple": ["Esmorzar: Omeprazol (en dejú)", "Dinar: Paracetamol si fa mal", "Sopar: Sintrom 1/4"] },
-    { "id": "setmana", "cat": "sal", "emoji": "📅", "ca": "La meua setmana", "es": "Mi agenda",
-      "tipus": "llista",
-      "exemple": ["Dilluns: mercat", "Dimecres 10:00: infermera", "Divendres: ve la néta"] },
-    { "id": "tele", "cat": "gui", "emoji": "📺", "ca": "Comandament de la tele", "es": "Mando de la tele",
-      "tipus": "guia",
-      "passos": ["Encén la tele amb el botó roig de dalt.", "Canvia de canal amb P+ i P−.", "Puja o baixa el volum amb + i −.", "Si la pantalla diu \"sense senyal\", prem el botó Source o Entrada i tria TV.", "Per a apagar-la, torna a prémer el botó roig."] },
-    { "id": "microones", "cat": "gui", "emoji": "🍲", "ca": "Microones", "es": "Microondas",
-      "tipus": "guia",
-      "passos": ["Posa el plat al mig. Mai metall ni paper de plata.", "Tanca bé la porta.", "Tria el temps: 1 minut per a un got de llet.", "Prem Inici o Start.", "Trau-ho amb cura: el plat pot cremar."] },
-    { "id": "wifi", "cat": "gui", "emoji": "📶", "ca": "Connectar el wifi", "es": "Conectar el wifi",
+      "exemple": [
+        "Nom: Maria Exemple",
+        "Al·lèrgies: penicil·lina",
+        "Medicació: Sintrom",
+        "Contacte: filla, 600 000 000"
+      ]
+    },
+    {
+      "id": "pastilles",
+      "cat": "sal",
+      "emoji": "💊",
+      "ca": "Pastilles d'avui",
+      "es": "Pastillas de hoy",
+      "tipus": "pastilles"
+    },
+    {
+      "id": "setmana",
+      "cat": "sal",
+      "emoji": "📅",
+      "ca": "Què faig hui?",
+      "es": "Mi semana",
+      "tipus": "setmana"
+    },
+    {
+      "id": "tele",
+      "cat": "gui",
+      "emoji": "📺",
+      "ca": "Comandament de la tele",
+      "es": "Mando de la tele",
+      "tipus": "foto-guia",
+      "passos": [
+        "Encén la tele amb el botó roig de dalt.",
+        "Canvia de canal amb P+ i P−.",
+        "Puja o baixa el volum amb + i −.",
+        "Si la pantalla diu \"sense senyal\", prem el botó Source o Entrada i tria TV.",
+        "Per a apagar-la, torna a prémer el botó roig."
+      ]
+    },
+    {
+      "id": "microones",
+      "cat": "gui",
+      "emoji": "🍲",
+      "ca": "Microones",
+      "es": "Microondas",
+      "tipus": "foto-guia",
+      "passos": [
+        "Posa el plat al mig. Mai metall ni paper de plata.",
+        "Tanca bé la porta.",
+        "Tria el temps: 1 minut per a un got de llet.",
+        "Prem Inici o Start.",
+        "Trau-ho amb cura: el plat pot cremar."
+      ]
+    },
+    {
+      "id": "wifi",
+      "cat": "gui",
+      "emoji": "📶",
+      "ca": "Connectar el wifi",
+      "es": "Conectar el wifi",
       "tipus": "wifi",
-      "passos": ["Obri Ajustos o Configuració.", "Toca Wifi.", "Tria el nom de la xarxa de casa.", "Escriu la contrasenya i toca Connectar."] },
-    { "id": "estafa", "cat": "gui", "emoji": "🛡️", "ca": "És una estafa?", "es": "¿Es una estafa?",
-      "tipus": "guia",
-      "passos": ["El banc mai et demana claus ni codis per SMS o per telèfon.", "No toques enllaços d'SMS que diuen que és urgent.", "Si un \"fill\" et demana diners des d'un número nou, crida'l al número de sempre.", "Si dubtes, penja i crida algú de confiança."],
-      "boto": "Cridar algú de confiança" },
-    { "id": "temps", "cat": "oci", "emoji": "🌦️", "ca": "Quin temps farà", "es": "El tiempo",
-      "tipus": "link", "url": "https://www.google.com/search?q=temps+Muro+d%27Alcoi", "boto": "Veure el temps" },
-    { "id": "radio", "cat": "oci", "emoji": "📻", "ca": "La ràdio", "es": "Escuchar la radio",
-      "tipus": "link", "url": "https://www.apuntmedia.es/", "boto": "Escoltar la ràdio" },
-    { "id": "musica", "cat": "oci", "emoji": "🎵", "ca": "La meua música", "es": "Mi música",
-      "tipus": "link", "url": "https://www.youtube.com/results?search_query=m%C3%BAsica+de+sempre", "boto": "Posar música" },
-    { "id": "fotos", "cat": "oci", "emoji": "🖼️", "ca": "Fotos de la família", "es": "Fotos de la familia",
-      "tipus": "link", "boto": "Veure les fotos" },
-    { "id": "jocs", "cat": "oci", "emoji": "🧩", "ca": "Jocs", "es": "Juegos",
-      "tipus": "joc" },
-    { "id": "personalitzada", "cat": "oci", "emoji": "✏️", "ca": "Personalitzada", "es": "Personalizada",
-      "tipus": "link", "boto": "Obrir" }
+      "passos": [
+        "Obri Ajustos o Configuració.",
+        "Toca Wifi.",
+        "Tria el nom de la xarxa de casa.",
+        "Toca \"Copiar contrasenya\" ací baix, enganxa-la i toca Connectar."
+      ]
+    },
+    {
+      "id": "estafa",
+      "cat": "gui",
+      "emoji": "🛡️",
+      "ca": "És una estafa?",
+      "es": "¿Es una estafa?",
+      "tipus": "estafes",
+      "estafes": [
+        {
+          "canal": "sms",
+          "titol": "SMS del banc o de Correus",
+          "text": "Diuen que hi ha un problema i que toques un enllaç. El banc mai et demana claus per SMS. No toques l'enllaç."
+        },
+        {
+          "canal": "whatsapp",
+          "titol": "\"Mamà, he canviat de número\"",
+          "text": "Un fill o un net et demana diners urgent des d'un número nou. Crida'l al número de sempre abans de fer res."
+        },
+        {
+          "canal": "telefon",
+          "titol": "Trucada del \"banc\" o de la \"companyia de la llum\"",
+          "text": "Et demanen un codi que t'arriba per SMS. Mai el dones a ningú. Penja."
+        },
+        {
+          "canal": "persona",
+          "titol": "Revisió del gas a casa",
+          "text": "Ningú ve a revisar el gas sense avisar. No obris la porta i crida a la família."
+        }
+      ]
+    },
+    {
+      "id": "temps",
+      "cat": "oci",
+      "emoji": "🌦️",
+      "ca": "Quin temps farà",
+      "es": "El tiempo",
+      "tipus": "temps"
+    },
+    {
+      "id": "radio",
+      "cat": "oci",
+      "emoji": "📻",
+      "ca": "La ràdio",
+      "es": "Escuchar la radio",
+      "tipus": "radio",
+      "emissores": [
+        {
+          "nom": "RNE Ràdio 1 (València)",
+          "url": "https://dispatcher.rndfnk.com/crtve/rne1/val/mp3/high"
+        },
+        {
+          "nom": "Cadena SER València",
+          "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SER_VALENCIA.mp3"
+        },
+        {
+          "nom": "Ràdio Clàsica",
+          "url": "https://dispatcher.rndfnk.com/crtve/rnerc/main/mp3/high"
+        },
+        {
+          "nom": "Cadena 100",
+          "url": "https://cadena100-streamers-mp3.flumotion.com/cope/cadena100.mp3"
+        },
+        {
+          "nom": "LOS40 Classic",
+          "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3"
+        }
+      ]
+    },
+    {
+      "id": "musica",
+      "cat": "oci",
+      "emoji": "🎵",
+      "ca": "La meua música",
+      "es": "Mi música",
+      "tipus": "enllacos"
+    },
+    {
+      "id": "fotos",
+      "cat": "oci",
+      "emoji": "🖼️",
+      "ca": "Fotos de la família",
+      "es": "Fotos de la familia",
+      "tipus": "fotos"
+    },
+    {
+      "id": "jocs",
+      "cat": "oci",
+      "emoji": "🧩",
+      "ca": "Jocs",
+      "es": "Juegos",
+      "tipus": "jocs",
+      "enllacos": [
+        {
+          "nom": "Sudoku (sudoku.com)",
+          "url": "https://sudoku.com/"
+        },
+        {
+          "nom": "Parelles i memòria (Memozor)",
+          "url": "https://www.memozor.com/"
+        },
+        {
+          "nom": "Solitari de cartes",
+          "url": "https://www.solitr.com/"
+        },
+        {
+          "nom": "Wordle en valencià",
+          "url": "https://www.wordle.cat/"
+        },
+        {
+          "nom": "Escacs",
+          "url": "https://lichess.org/"
+        }
+      ]
+    },
+    {
+      "id": "personalitzada",
+      "cat": "oci",
+      "emoji": "✏️",
+      "ca": "Personalitzada",
+      "es": "Personalizada",
+      "tipus": "personal"
+    },
+    {
+      "id": "policia",
+      "cat": "sos",
+      "emoji": "🚓",
+      "ca": "Policia",
+      "es": "Llamar a la policía",
+      "tipus": "contactes",
+      "contactes": [
+        {
+          "nom": "Policia Local de Muro",
+          "tel": "965530168"
+        },
+        {
+          "nom": "Guàrdia Civil",
+          "tel": "062"
+        },
+        {
+          "nom": "Policia Nacional",
+          "tel": "091"
+        }
+      ],
+      "nota": "Si és una emergència, crida al 112."
+    }
   ]
 }

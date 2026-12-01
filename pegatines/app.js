@@ -1,8 +1,7 @@
 // Pàgina d'una pegatina NFC.
-// La personalització va en el fragment de l'URL (#...): el navegador no l'envia mai
-// al servidor i no es guarda al repositori. Només la té l'etiqueta NFC de casa.
-// Exemple en clar: cridar-fill.html#nom=Maria&tel=34600000000
-// Exemple xifrat:  cridar-fill.html#k=<clau>  (dades a persones/<id>.json, vegeu crypto.js)
+// - Comportament general: config.json.
+// - Dades de la persona: persones/<id>.json xifrat. La clau va en el fragment (#k=...)
+//   gravat a l'etiqueta; el navegador no l'envia mai al servidor. Vegeu crypto.js.
 addEventListener("hashchange", () => location.reload());
 (async function () {
   const id = document.body.dataset.id;
@@ -12,113 +11,363 @@ addEventListener("hashchange", () => location.reload());
   if (!base) { main.textContent = "Pegatina desconeguda."; return; }
 
   const hp = new URLSearchParams(location.hash.slice(1));
-  const p = Object.assign({}, base);
-  const FIELDS = ["nom", "tel", "text", "url", "adreca", "xarxa", "clau", "boto"];
-  let items = null, errorDades = null;
-
-  // Dades xifrades de la persona: #k=<clau>
+  let d = {}, errorDades = null;
   if (hp.has("k")) {
     try {
       const key = hp.get("k");
       const r = await fetch("persones/" + (await PEG.fileId(key)) + ".json", { cache: "no-cache" });
       if (!r.ok) throw new Error("no trobat");
-      const dades = ((await PEG.decrypt(key, await r.json())).pegatines || {})[base.id] || {};
-      for (const k of FIELDS) if (dades[k]) p[k] = dades[k];
-      if (Array.isArray(dades.items) && dades.items.length) items = dades.items;
+      d = ((await PEG.decrypt(key, await r.json())).pegatines || {})[base.id] || {};
     } catch (e) {
       errorDades = "No s'han pogut llegir les dades d'aquesta pegatina. Avisa qui te la va instal·lar.";
     }
   }
-  // Personalització en clar (#nom=...&tel=...): té prioritat.
-  for (const k of FIELDS) if (hp.has(k)) p[k] = hp.get(k);
-  if (hp.has("p")) items = hp.get("p").split(";").map(s => s.trim()).filter(Boolean);
-  const personal = [...hp.keys()].length > 0;
+  const personal = hp.has("k");
+  const tieDades = Object.keys(d).length > 0;
 
-  document.documentElement.style.setProperty("--c", cfg.categories[p.cat] || "#0E5C58");
-  document.title = p.ca + " · " + cfg.titol;
+  document.documentElement.style.setProperty("--c", cfg.categories[base.cat] || "#0E5C58");
+  document.title = base.ca + " · " + cfg.titol;
 
-  const el = (tag, attrs = {}, text) => {
+  // ---------- utilitats ----------
+  const el = (tag, attrs = {}, ...kids) => {
     const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (text != null) e.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+      else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
     return e;
   };
-  const telOk = t => (t && /^\+?[0-9 ]{3,15}$/.test(t)) ? t.replace(/ /g, "") : null;
+  const add = (...n) => main.append(...n);
+  const telOk = t => (t && /^\+?[0-9 ]{3,15}$/.test(String(t))) ? String(t).replace(/ /g, "") : null;
   const urlOk = u => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : null; } catch { return null; } };
-  const btn = (href, text, sec) => main.append(el("a", { class: "btn" + (sec ? " sec" : ""), href }, text));
-  const demo = text => main.append(el("div", { class: "demo" }, text));
-  const list = (arr, ordered) => {
-    const c = el("div", { class: "card" }), l = el(ordered ? "ol" : "ul");
-    arr.forEach(s => l.append(el("li", {}, s)));
-    c.append(l);
-    main.append(c);
-  };
-
-  const hero = el("div", { class: "hero" });
-  hero.append(el("div", { class: "emo" }, p.emoji), el("h1", {}, p.ca), el("p", { class: "es" }, p.es));
-  if (p.nom) hero.append(el("p", { class: "per" }, p.nom));
-  main.append(hero);
-
-  const tel = telOk(p.tel), url = urlOk(p.url);
+  const imgOk = s => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(s) ? s : null;
+  const btn = (href, text, cls = "") => el("a", { class: "btn " + cls, href }, text);
+  const card = (...kids) => el("div", { class: "card" }, ...kids);
+  const demo = text => add(el("div", { class: "demo" }, text));
+  const h2 = text => add(el("h2", { class: "sec" }, text));
+  const list = (arr, ordered) => card(el(ordered ? "ol" : "ul", {}, ...arr.map(s => el("li", {}, s))));
+  const arr = x => Array.isArray(x) ? x : [];
+  const merge = k => [...arr(d[k]), ...arr(base[k])];
   const falta = "Pegatina d'exemple: encara no està configurada per a cap persona.";
+  const DIES = ["diumenge", "dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte"];
+  const MESOS = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
+  const ymd = dt => dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+  const parseDate = s => {
+    if (!s) return null;
+    let m = String(s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+    return null;
+  };
+  const dayDiff = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+  const isoDow = dt => dt.getDay() === 0 ? 7 : dt.getDay();
+  const nomDia = dt => DIES[dt.getDay()] + " " + dt.getDate() + " de " + MESOS[dt.getMonth()];
+  const callBtns = (contactes, cls = "") => contactes.filter(c => telOk(c.tel)).map(c =>
+    btn("tel:" + telOk(c.tel), "📞 " + (c.nom || c.tel), cls));
+
+  // ---------- capçalera ----------
+  add(el("div", { class: "hero" }, el("div", { class: "emo" }, base.emoji), el("h1", {}, base.ca), el("p", { class: "es" }, base.es)));
   if (errorDades) demo(errorDades);
 
-  switch (p.tipus) {
-    case "tel":
-      if (tel) btn("tel:" + tel, "📞 " + (p.boto || "Trucar"));
-      if (url) btn(url, p.boto_url || "Obrir", !!tel);
-      if (!tel && !url) demo(falta);
-      break;
-    case "wa":
-      if (tel) btn("https://wa.me/" + tel.replace("+", "") + "?text=" + encodeURIComponent(p.text || ""), "💬 " + (p.boto || "WhatsApp"));
-      else demo(falta);
-      break;
-    case "video":
-      if (url) btn(url, "🎥 " + p.boto);
-      list(p.passos, true);
-      break;
-    case "maps":
-      if (p.adreca) {
-        btn("https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + encodeURIComponent(p.adreca), "🗺️ " + p.boto);
-        main.append(el("div", { class: "card" }, p.adreca));
-      } else demo(falta);
-      if (tel) btn("tel:" + tel, "📞 Cridar a casa", true);
-      break;
-    case "info":
-    case "llista":
-      list(items || p.exemple, false);
-      if (!items) demo("Exemple. Cada persona tindrà ací les seues dades.");
-      if (tel) btn("tel:" + tel, "📞 Trucar" + (p.nom ? " a " + p.nom : ""), true);
-      break;
-    case "guia":
-      list(items || p.passos, true);
-      if (tel) btn("tel:" + tel, "📞 " + (p.boto || "Trucar"), true);
-      break;
-    case "wifi":
-      if (p.xarxa) {
-        const c = el("div", { class: "card" });
-        c.append(el("div", { class: "lbl" }, "Nom de la xarxa"), el("div", { class: "big" }, p.xarxa));
-        if (p.clau) c.append(el("div", { class: "lbl" }, "Contrasenya"), el("div", { class: "big" }, p.clau));
-        main.append(c);
-      } else demo(falta);
-      list(p.passos, true);
-      break;
-    case "link":
-      if (url) btn(url, p.boto || "Obrir"); else demo(falta);
-      if (tel) btn("tel:" + tel, "📞 Trucar", true);
-      break;
-    case "joc":
-      memory();
-      break;
-  }
-  if (p.nota) main.append(el("p", { class: "nota" }, p.nota));
-  if (!personal) {
-    const f = el("footer");
-    f.append(el("a", { href: "./" }, "Totes les pegatines"));
-    main.append(f);
-  }
+  // ---------- per tipus ----------
+  const R = {};
 
-  function memory() {
+  R.tel = () => add(btn("tel:" + base.tel, "📞 " + base.boto));
+
+  R.contactes = () => {
+    const c = merge("contactes");
+    if (c.length) add(...callBtns(c));
+    if (urlOk(base.url)) add(btn(base.url, base.boto_url || "Obrir", c.length ? "sec" : ""));
+    if (!c.length && !base.url) demo(falta);
+  };
+
+  R.wa = () => {
+    const c = merge("contactes").filter(x => telOk(x.tel));
+    const text = d.text || base.text || "";
+    if (!c.length) return demo(falta);
+    if (text) add(el("p", { class: "nota" }, "Missatge: «" + text + "»"));
+    c.forEach(x => add(btn("https://wa.me/" + telOk(x.tel).replace("+", "") + "?text=" + encodeURIComponent(text), "💬 " + (x.nom || x.tel))));
+    if (c.length > 1) add(el("p", { class: "nota" }, "Toca cada nom per a enviar-li el missatge."));
+  };
+
+  R.video = () => {
+    const c = merge("contactes");
+    if (!c.length) demo(falta);
+    c.forEach(x => {
+      const u = urlOk(x.url);
+      if (u) add(btn(u, "🎥 " + (x.nom || "Videotrucada")));
+      else if (telOk(x.tel)) add(btn("https://wa.me/" + telOk(x.tel).replace("+", ""), "🎥 " + (x.nom || x.tel)));
+    });
+    add(list(base.passos, true));
+  };
+
+  R.cita = () => {
+    const url = urlOk(d.url) || base.url;
+    if (d.sip || d.naixement) {
+      const c = card();
+      if (d.sip) c.append(el("div", { class: "lbl" }, "Número SIP"), el("div", { class: "big" }, d.sip));
+      if (d.naixement) c.append(el("div", { class: "lbl" }, "Data de naixement"), el("div", { class: "big" }, d.naixement));
+      add(c);
+    }
+    add(el("a", { class: "btn", href: url, on: { click: () => { if (d.sip) navigator.clipboard?.writeText(d.sip).catch(() => {}); } } }, "🩺 Demanar cita"));
+    if (d.sip) add(el("p", { class: "nota" }, "En tocar el botó es copia el número SIP: mantín el dit al quadre i tria «Enganxar»."));
+    if (telOk(d.centre_tel)) add(btn("tel:" + telOk(d.centre_tel), "📞 Trucar al centre de salut", "sec"));
+    if (!tieDades) demo("Exemple general. Amb les dades de la persona ací apareixerà el seu número SIP.");
+  };
+
+  R.farmacies = () => {
+    const fs = arr(d.farmacies);
+    if (!fs.length) { add(btn(base.url, "Farmàcia de guàrdia")); return demo(falta); }
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const horari = f => { const w = now.getDay(); return (w === 0 ? f.horari_dg : w === 6 ? f.horari_ds : f.horari_lv) || ""; };
+    const obertaAra = f => {
+      const h = horari(f).trim().toLowerCase();
+      if (h === "24h") return true;
+      return h.split(",").some(r => {
+        const m = r.trim().match(/^(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})$/);
+        return m && mins >= +m[1] * 60 + +m[2] && mins < +m[3] * 60 + +m[4];
+      });
+    };
+    // La guàrdia del dia D va de D a les 9:00 fins a D+1 a les 9:00.
+    const diaGuardia = new Date(now); if (now.getHours() < 9) diaGuardia.setDate(diaGuardia.getDate() - 1);
+    const deGuardia = f => String(f.guardies || "").split(/[\s,;]+/).map(parseDate).some(x => x && dayDiff(x, diaGuardia) === 0);
+    const obertes = fs.filter(obertaAra), guardia = fs.find(deGuardia);
+    const fitxa = (f, estat, cls) => {
+      if (cls !== "gu" && deGuardia(f)) estat += " · 🌙 De guàrdia hui";
+      const c = card(el("div", { class: "estat " + cls }, estat), el("div", { class: "big" }, f.nom || "Farmàcia"));
+      if (f.adreca) c.append(el("div", {}, f.adreca));
+      c.append(el("div", { class: "lbl" }, "Hui: " + (horari(f) || "tancada")));
+      if (telOk(f.tel)) c.append(btn("tel:" + telOk(f.tel), "📞 Trucar"));
+      if (f.adreca) c.append(btn("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(f.adreca), "🗺️ Com arribar", "sec"));
+      return c;
+    };
+    if (obertes.length) { h2("Obertes ara"); obertes.forEach(f => add(fitxa(f, "✅ Oberta", "ok"))); }
+    else add(el("div", { class: "demo" }, "Ara totes les farmàcies estan tancades."));
+    if (guardia && !obertes.includes(guardia)) { h2("De guàrdia"); add(fitxa(guardia, "🌙 De guàrdia", "gu")); }
+    const resta = fs.filter(f => !obertes.includes(f) && f !== guardia);
+    if (resta.length) { h2("Tancades"); resta.forEach(f => add(fitxa(f, "Tancada", "off"))); }
+  };
+
+  R.maps = () => {
+    if (!d.adreca) return demo(falta);
+    const nav = "https://www.google.com/maps/dir/?api=1&travelmode=walking&dir_action=navigate&destination=" + encodeURIComponent(d.adreca);
+    add(btn(nav, "🗺️ Portar-me a casa"), card(d.adreca));
+    if (telOk(d.tel)) add(btn("tel:" + telOk(d.tel), "📞 Cridar a casa", "sec"));
+    let ja = false; try { ja = sessionStorage.getItem("peg_nav") === "1"; sessionStorage.setItem("peg_nav", "1"); } catch {}
+    if (!ja) { add(el("p", { class: "nota" }, "Obrint el mapa…")); setTimeout(() => { location.href = nav; }, 1200); }
+  };
+
+  R.info = () => {
+    const items = arr(d.items);
+    add(list(items.length ? items : base.exemple, false));
+    if (!items.length) demo("Exemple. Cada persona tindrà ací les seues dades.");
+    add(...callBtns(merge("contactes"), "sec"));
+  };
+
+  R.pastilles = () => {
+    const ps = arr(d.pastilles);
+    if (!ps.length) return demo(falta);
+    const MOM = [["deju", "🌅 En dejú"], ["mati", "☀️ Esmorzar"], ["migdia", "🍽️ Dinar"], ["vesprada", "🌇 Berenar"], ["nit", "🌙 Sopar"]];
+    const toca = (p, dt) => {
+      const ini = parseDate(p.inici), fi = parseDate(p.fi);
+      if (ini && dayDiff(ini, dt) < 0) return false;
+      if (fi && dayDiff(dt, fi) < 0) return false;
+      switch (p.freq) {
+        case "dies": return arr(p.dies).map(Number).includes(isoDow(dt));
+        case "cada": return ini ? dayDiff(ini, dt) % Math.max(1, +p.cada || 1) === 0 : true;
+        case "mensual": {
+          const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+          return dt.getDate() === Math.min(+p.dia_mes || 1, last);
+        }
+        default: return true;
+      }
+    };
+    const zona = el("div");
+    const pinta = offset => {
+      const dt = new Date(); dt.setDate(dt.getDate() + offset);
+      zona.textContent = "";
+      zona.append(el("h2", { class: "sec" }, (offset ? "Demà, " : "Hui, ") + nomDia(dt)));
+      let res = 0;
+      MOM.forEach(([k, label]) => {
+        const del = ps.filter(p => toca(p, dt) && (arr(p.moments).length ? arr(p.moments) : ["mati"]).includes(k));
+        if (!del.length) return;
+        res += del.length;
+        const c = card(el("div", { class: "mom" }, label));
+        del.forEach(p => {
+          const key = "peg_p_" + ymd(dt) + "_" + k + "_" + p.nom;
+          let fet = false; try { fet = localStorage.getItem(key) === "1"; } catch {}
+          const chk = el("input", { type: "checkbox", class: "chk" });
+          chk.checked = fet;
+          chk.onchange = () => { try { localStorage.setItem(key, chk.checked ? "1" : "0"); } catch {} };
+          c.append(el("label", { class: "pill" }, chk, el("span", {}, el("b", {}, p.nom), p.dosi ? " · " + p.dosi : "")));
+        });
+        zona.append(c);
+      });
+      if (!res) zona.append(card("Cap pastilla este dia. 🙂"));
+    };
+    const tabs = el("div", { class: "tabs" });
+    const t0 = el("button", { class: "tab on" }, "Hui"), t1 = el("button", { class: "tab" }, "Demà");
+    t0.onclick = () => { t0.classList.add("on"); t1.classList.remove("on"); pinta(0); };
+    t1.onclick = () => { t1.classList.add("on"); t0.classList.remove("on"); pinta(1); };
+    tabs.append(t0, t1);
+    add(tabs, zona);
+    pinta(0);
+    add(el("p", { class: "nota" }, "Marca cada pastilla quan te la prengues."));
+  };
+
+  R.setmana = () => {
+    const dies = d.dies || {}, punt = arr(d.puntuals);
+    if (!Object.values(dies).some(v => arr(v).length) && !punt.length) return demo(falta);
+    const pinta = (offset, gran) => {
+      const dt = new Date(); dt.setDate(dt.getDate() + offset);
+      const coses = [...punt.filter(p => { const x = parseDate(p.data); return x && dayDiff(x, dt) === 0; }).map(p => p.text),
+        ...arr(dies[isoDow(dt)])];
+      add(el("h2", { class: "sec" + (gran ? "" : " pet") }, (offset ? "Demà, " : "Hui, ") + nomDia(dt)));
+      add(coses.length ? list(coses, false) : card("Res especial. Dia tranquil. 🙂"));
+    };
+    pinta(0, true);
+    pinta(1, false);
+  };
+
+  R["foto-guia"] = () => {
+    const foto = imgOk(d.foto);
+    if (foto) {
+      const marques = arr(d.marques);
+      const wrap = el("div", { class: "foto" }, el("img", { src: foto, alt: base.ca }));
+      marques.forEach((m, i) => wrap.append(el("span", { class: "marca", style: `left:${+m.x}%;top:${+m.y}%` }, String(i + 1))));
+      add(wrap);
+      if (marques.length) add(card(el("ol", { class: "llegenda" }, ...marques.map(m => el("li", {}, m.text || "")))));
+    }
+    const passos = arr(d.passos).length ? arr(d.passos) : base.passos;
+    add(list(passos, true));
+    if (!foto) demo("Exemple general. Amb les dades de la persona ací eixirà la foto del seu aparell amb cada botó explicat.");
+  };
+
+  R.wifi = () => {
+    if (d.xarxa) {
+      const c = card(el("div", { class: "lbl" }, "Nom de la xarxa"), el("div", { class: "big" }, d.xarxa));
+      if (d.clau) {
+        const copia = el("button", { class: "btn" }, "📋 Copiar contrasenya");
+        copia.onclick = async () => { try { await navigator.clipboard.writeText(d.clau); copia.textContent = "Copiada ✓"; } catch {} };
+        c.append(el("div", { class: "lbl" }, "Contrasenya"), el("div", { class: "big" }, d.clau), copia);
+      }
+      add(c);
+    } else demo(falta);
+    add(list(base.passos, true));
+    add(el("p", { class: "nota" }, "Una pàgina web no pot connectar el mòbil al wifi tota sola. En Android es pot gravar la xarxa en una etiqueta a banda i connecta amb un toc."));
+  };
+
+  R.estafes = () => {
+    const ICO = { sms: "📩 SMS", whatsapp: "💬 WhatsApp", telefon: "📞 Telèfon", persona: "🚪 A la porta", correu: "📧 Correu", internet: "🌐 Internet" };
+    const es = merge("estafes");
+    Object.keys(ICO).forEach(canal => {
+      const del = es.filter(e => (e.canal || "sms") === canal);
+      if (!del.length) return;
+      h2(ICO[canal]);
+      del.forEach(e => add(card(el("div", { class: "tit" }, e.titol || ""), el("div", {}, e.text || ""))));
+    });
+    add(card(el("b", {}, "Si dubtes: "), "penja, no toques res i parla amb algú de confiança."));
+    add(...callBtns(merge("contactes")));
+  };
+
+  R.temps = async () => {
+    const zona = card("Mirant el temps…");
+    add(zona);
+    let lat = +d.lat, lon = +d.lon, lloc = d.lloc;
+    if (!(lat && lon)) {
+      const pos = await new Promise(res => {
+        if (!navigator.geolocation) return res(null);
+        navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { timeout: 6000, maximumAge: 36e5 });
+      });
+      if (pos) { lat = pos.latitude; lon = pos.longitude; lloc = "On estàs ara"; }
+      else ({ lat, lon, nom: lloc } = cfg.lloc_defecte);
+    }
+    const WC = c => c === 0 ? ["☀️", "Sol"] : c <= 2 ? ["🌤️", "Sol i núvols"] : c === 3 ? ["☁️", "Ennuvolat"] : c <= 48 ? ["🌫️", "Boira"]
+      : c <= 57 ? ["🌦️", "Plugim"] : c <= 67 ? ["🌧️", "Pluja"] : c <= 77 ? ["❄️", "Neu"] : c <= 82 ? ["🌦️", "Ruixats"] : ["⛈️", "Tempesta"];
+    try {
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`;
+      const w = await (await fetch(u)).json();
+      const [ico, txt] = WC(w.current.weather_code);
+      zona.textContent = "";
+      zona.classList.add("temps");
+      zona.append(el("div", { class: "lbl" }, lloc || ""), el("div", { class: "tico" }, ico),
+        el("div", { class: "tgran" }, Math.round(w.current.temperature_2m) + "°"), el("div", { class: "big" }, txt),
+        el("div", {}, "Màxima " + Math.round(w.daily.temperature_2m_max[0]) + "° · mínima " + Math.round(w.daily.temperature_2m_min[0]) + "°"),
+        el("div", {}, "Probabilitat de pluja: " + (w.daily.precipitation_probability_max[0] ?? 0) + "%"));
+      const dies = el("div", { class: "dies" });
+      for (let i = 1; i < 4; i++) {
+        const dt = parseDate(w.daily.time[i]);
+        const [ic] = WC(w.daily.weather_code[i]);
+        dies.append(el("div", { class: "dia" }, el("div", { class: "lbl" }, DIES[dt.getDay()]), el("div", { class: "dico" }, ic),
+          el("div", {}, Math.round(w.daily.temperature_2m_max[i]) + "° / " + Math.round(w.daily.temperature_2m_min[i]) + "°")));
+      }
+      add(dies);
+    } catch { zona.textContent = "Ara no es pot consultar el temps. Torna-ho a provar més tard."; }
+  };
+
+  R.radio = () => {
+    const em = merge("emissores").filter(e => urlOk(e.url));
+    const audio = el("audio", { preload: "none" });
+    let actiu = null;
+    const estat = el("p", { class: "nota" }, "Tria una emissora.");
+    em.forEach(e => {
+      const b = el("button", { class: "btn" }, "📻 " + e.nom);
+      b.onclick = () => {
+        if (actiu === b) { audio.pause(); b.textContent = "📻 " + e.nom; actiu = null; estat.textContent = "Parada."; return; }
+        if (actiu) actiu.textContent = actiu.dataset.n;
+        audio.src = e.url; audio.play().catch(() => { estat.textContent = "No s'ha pogut posar aquesta emissora."; });
+        b.dataset.n = "📻 " + e.nom; b.textContent = "⏹ Parar " + e.nom; actiu = b;
+        estat.textContent = "Sonant: " + e.nom + ". Puja el volum amb els botons del mòbil.";
+      };
+      add(b);
+    });
+    add(estat, audio);
+  };
+
+  R.enllacos = () => {
+    const ls = merge("enllacos").filter(l => urlOk(l.url));
+    if (!ls.length) return demo(falta);
+    ls.forEach(l => add(btn(urlOk(l.url), "▶️ " + l.nom)));
+  };
+
+  const fotos = fs => fs.filter(f => imgOk(f.img)).forEach(f =>
+    add(el("figure", { class: "fig" }, el("img", { src: f.img, alt: f.text || "" }), f.text ? el("figcaption", {}, f.text) : null)));
+
+  R.fotos = () => {
+    const fs = arr(d.fotos), ls = merge("enllacos").filter(l => urlOk(l.url));
+    if (!fs.length && !ls.length) return demo(falta);
+    ls.forEach(l => add(btn(urlOk(l.url), "🖼️ " + l.nom)));
+    fotos(fs);
+  };
+
+  R.jocs = () => {
+    const zona = el("div");
+    add(el("button", { class: "btn", on: { click: () => { zona.textContent = ""; memory(zona); zona.scrollIntoView({ behavior: "smooth" }); } } }, "🧠 Parelles"));
+    add(el("button", { class: "btn", on: { click: () => { zona.textContent = ""; sudoku(zona, 4); zona.scrollIntoView({ behavior: "smooth" }); } } }, "🔢 Sudoku fàcil (4×4)"));
+    add(el("button", { class: "btn", on: { click: () => { zona.textContent = ""; sudoku(zona, 9); zona.scrollIntoView({ behavior: "smooth" }); } } }, "🔢 Sudoku (9×9)"));
+    add(zona);
+    const ls = merge("enllacos").filter(l => urlOk(l.url));
+    if (ls.length) { h2("Altres jocs a Internet"); ls.forEach(l => add(btn(urlOk(l.url), l.nom, "sec"))); }
+  };
+
+  R.personal = () => {
+    if (!tieDades) return demo(falta);
+    if (d.titol) add(el("h2", { class: "sec" }, d.titol));
+    if (arr(d.items).length) add(list(d.items, false));
+    fotos(arr(d.fotos));
+    merge("enllacos").filter(l => urlOk(l.url)).forEach(l => add(btn(urlOk(l.url), l.nom, "sec")));
+    add(...callBtns(merge("contactes"), "sec"));
+  };
+
+  await (R[base.tipus] || (() => {}))();
+  if (base.nota) add(el("p", { class: "nota" }, base.nota));
+  if (!personal) add(el("footer", {}, el("a", { href: "./" }, "Totes les pegatines")));
+
+  // ---------- jocs propis ----------
+  function memory(root) {
     const set = ["🍊", "🌻", "🐟", "🚲", "☀️", "🎺"];
     const cards = [...set, ...set].sort(() => Math.random() - 0.5);
     const g = el("div", { class: "joc" });
@@ -128,27 +377,56 @@ addEventListener("hashchange", () => location.reload());
       const b = el("button", { "aria-label": "Carta" });
       b.onclick = () => {
         if (lock || b.classList.contains("open") || b.classList.contains("ok")) return;
-        b.textContent = v;
-        b.classList.add("open");
+        b.textContent = v; b.classList.add("open");
         if (!first) { first = b; return; }
         if (first.textContent === v) {
-          first.classList.replace("open", "ok");
-          b.classList.replace("open", "ok");
-          first = null;
+          first.classList.replace("open", "ok"); b.classList.replace("open", "ok"); first = null;
           if (++found === set.length) msg.textContent = "Molt bé! 🎉";
         } else {
           lock = true;
-          setTimeout(() => {
-            [first, b].forEach(x => { x.textContent = ""; x.classList.remove("open"); });
-            first = null;
-            lock = false;
-          }, 900);
+          setTimeout(() => { [first, b].forEach(x => { x.textContent = ""; x.classList.remove("open"); }); first = null; lock = false; }, 900);
         }
       };
       g.append(b);
     });
-    const again = el("button", { class: "btn sec" }, "Tornar a jugar");
-    again.onclick = () => location.reload();
-    main.append(g, msg, again);
+    root.append(el("h2", { class: "sec" }, "🧠 Parelles"), g, msg,
+      el("button", { class: "btn sec", on: { click: () => { root.textContent = ""; memory(root); } } }, "Tornar a jugar"));
+  }
+
+  function sudoku(root, n) {
+    const b = n === 9 ? 3 : 2;
+    const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const rng = k => [...Array(k).keys()];
+    const rows = shuf(rng(b)).flatMap(g => shuf(rng(b)).map(r => g * b + r));
+    const cols = shuf(rng(b)).flatMap(g => shuf(rng(b)).map(c => g * b + c));
+    const nums = shuf(rng(n).map(x => x + 1));
+    const sol = rows.map(r => cols.map(c => nums[(b * (r % b) + Math.floor(r / b) + c) % n]));
+    const buits = n === 9 ? 38 : 7;
+    const amaga = new Set(shuf(rng(n * n)).slice(0, buits));
+    const val = sol.map((row, r) => row.map((v, c) => amaga.has(r * n + c) ? 0 : v));
+    let sel = null;
+    const g = el("div", { class: "sdk n" + n });
+    const cells = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const fixa = val[r][c] !== 0;
+      const cell = el("button", { class: "cel" + (fixa ? " fixa" : "") + (c % b === b - 1 && c < n - 1 ? " bd" : "") + (r % b === b - 1 && r < n - 1 ? " bb" : "") }, fixa ? String(val[r][c]) : "");
+      cell.onclick = () => { if (fixa) return; cells.forEach(x => x.classList.remove("sel")); cell.classList.add("sel"); sel = { r, c, cell }; };
+      cells.push(cell); g.append(cell);
+    }
+    const msg = el("p", { class: "nota" }, "Toca una casella buida i després un número.");
+    const pad = el("div", { class: "pad" });
+    [...rng(n).map(x => x + 1), 0].forEach(v => {
+      const k = el("button", {}, v ? String(v) : "⌫");
+      k.onclick = () => {
+        if (!sel) return;
+        val[sel.r][sel.c] = v;
+        sel.cell.textContent = v ? String(v) : "";
+        sel.cell.classList.toggle("mal", v !== 0 && v !== sol[sel.r][sel.c]);
+        if (val.every((row, r) => row.every((x, c) => x === sol[r][c]))) msg.textContent = "Molt bé! Sudoku resolt 🎉";
+      };
+      pad.append(k);
+    });
+    root.append(el("h2", { class: "sec" }, "🔢 Sudoku " + n + "×" + n), g, pad, msg,
+      el("button", { class: "btn sec", on: { click: () => { root.textContent = ""; sudoku(root, n); } } }, "Un altre"));
   }
 })();

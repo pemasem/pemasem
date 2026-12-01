@@ -8,25 +8,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  main { max-width: 760px; }
+  main { max-width: 780px; }
   h2 { font-size: 22px; margin: 28px 0 8px; }
-  label { display: block; font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
-  input, textarea { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #ccc; border-radius: 10px; background: #fff; }
-  textarea { min-height: 90px; }
+  label, .flbl { display: block; font-size: 15px; font-weight: 700; margin: 12px 0 4px; }
+  input:not([type=checkbox]), textarea, select { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #ccc; border-radius: 10px; background: #fff; }
+  textarea { min-height: 84px; }
   .mono { font-family: ui-monospace, Consolas, monospace; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
   .row .btn { width: auto; flex: 1 1 200px; margin: 0; min-height: 56px; font-size: 19px; }
-  details { background: #fff; border-radius: 14px; margin: 10px 0; border-left: 8px solid var(--cc, #0E5C58); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  summary { cursor: pointer; padding: 14px 16px; font-weight: 800; font-size: 18px; }
+  details.peg { background: #fff; border-radius: 14px; margin: 10px 0; border-left: 8px solid var(--cc, #0E5C58); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  details.peg > summary { cursor: pointer; padding: 14px 16px; font-weight: 800; font-size: 18px; }
   summary small { font-weight: 400; color: #888; margin-left: 6px; }
-  details > div { padding: 0 16px 16px; }
+  summary small.on { color: #0E5C58; }
+  details.peg > div { padding: 0 16px 16px; }
+  .item { border: 2px dashed #ddd; border-radius: 12px; padding: 4px 12px 12px; margin: 10px 0; position: relative; }
+  .item .del { position: absolute; top: 6px; right: 6px; border: 0; background: #fbe9e9; color: #C62828; border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; }
+  .addb, .mini { font: inherit; font-size: 15px; font-weight: 700; padding: 8px 14px; border-radius: 10px; border: 2px solid #0E5C58; background: #fff; color: #0E5C58; cursor: pointer; margin-top: 8px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .checks label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 4px 0; }
+  .imgbox { position: relative; margin-top: 8px; max-width: 420px; }
+  .imgbox img { display: block; width: 100%; border-radius: 10px; cursor: crosshair; }
+  .imgbox .marca { pointer-events: none; }
   .url { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
   .url input { font-size: 13px; }
   .url button, .url a { flex: none; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 2px solid #0E5C58; background: #fff; color: #0E5C58; cursor: pointer; text-decoration: none; }
   #estat { margin-top: 12px; font-size: 16px; min-height: 24px; }
   #estat.err { color: #C62828; } #estat.ok { color: #0E5C58; }
   .hint { font-size: 14px; color: #666; margin: 6px 0 0; }
-  .lleno { color: #0E5C58; }
 </style>
 </head>
 <body>
@@ -52,7 +60,7 @@
     <div id="pegs"></div>
 
     <h2>3. Guardar</h2>
-    <label for="token">Token de GitHub (opcional, per a guardar directament)</label>
+    <label for="token">Token de GitHub (per a guardar directament)</label>
     <input id="token" type="password" class="mono" autocomplete="off" placeholder="github_pat_...">
     <p class="hint">Token "fine-grained" només per al repositori pemasem/pemasem amb permís Contents: Read and write. Es guarda només en aquesta pestanya.</p>
     <div class="row">
@@ -69,25 +77,197 @@
 (async function () {
   const OWNER = "pemasem", REPO = "pemasem", BRANCH = "main", DIR = "pegatines/persones";
   const BASE = new URL("./", location.href).href;
-  const LABELS = { nom: "Nom que es mostra", tel: "Telèfon (amb prefix, p. ex. 34600000000)", text: "Missatge de WhatsApp",
-    url: "Enllaç (https://...)", adreca: "Adreça de casa", xarxa: "Nom de la xarxa wifi", clau: "Contrasenya del wifi",
-    items: "Llista (una línia per element)" };
-  const PER_TIPUS = { tel: ["nom", "tel"], wa: ["nom", "tel", "text"], video: ["nom", "url"], maps: ["adreca", "tel"],
-    info: ["items", "tel", "nom"], llista: ["items", "tel"], guia: ["items", "tel"], wifi: ["xarxa", "clau"],
-    link: ["url", "tel"], joc: [] };
+
+  // ---------- esquema de camps per tipus de pegatina ----------
+  const F = {
+    nom: { k: "nom", t: "text", label: "Nom" },
+    tel: { k: "tel", t: "tel", label: "Telèfon (amb prefix, p. ex. 34600000000)" },
+    url: { k: "url", t: "url", label: "Enllaç (https://...)" },
+  };
+  const contactes = label => ({ k: "contactes", t: "list", label: label || "Telèfons", add: "+ Afegir telèfon", fields: [F.nom, F.tel] });
+  const enllacos = label => ({ k: "enllacos", t: "list", label: label || "Enllaços", add: "+ Afegir enllaç", fields: [F.nom, F.url] });
+  const fotos = label => ({ k: "fotos", t: "list", label: label || "Fotos", add: "+ Afegir foto", fields: [{ k: "img", t: "image", label: "Foto" }, { k: "text", t: "text", label: "Peu de foto" }] });
+  const MOMENTS = [["deju", "En dejú"], ["mati", "Esmorzar"], ["migdia", "Dinar"], ["vesprada", "Berenar"], ["nit", "Sopar"]];
+  const DIES = [["1", "Dl"], ["2", "Dt"], ["3", "Dc"], ["4", "Dj"], ["5", "Dv"], ["6", "Ds"], ["7", "Dg"]];
+  const CANALS = [["sms", "SMS"], ["whatsapp", "WhatsApp"], ["telefon", "Telèfon"], ["persona", "A la porta"], ["correu", "Correu"], ["internet", "Internet"]];
+  const SCHEMA = {
+    tel: [],
+    contactes: [contactes()],
+    wa: [contactes("Persones"), { k: "text", t: "text", label: "Missatge" }],
+    video: [{ k: "contactes", t: "list", label: "Persones", add: "+ Afegir persona", fields: [F.nom, F.tel, { k: "url", t: "url", label: "Enllaç de videotrucada (opcional, p. ex. Google Meet)" }] }],
+    cita: [{ k: "sip", t: "text", label: "Número SIP" }, { k: "naixement", t: "text", label: "Data de naixement (dd/mm/aaaa)" }, { k: "centre_tel", t: "tel", label: "Telèfon del centre de salut" }],
+    farmacies: [{ k: "farmacies", t: "list", label: "Farmàcies", add: "+ Afegir farmàcia", fields: [F.nom, F.tel, { k: "adreca", t: "text", label: "Adreça" },
+      { k: "horari_lv", t: "text", label: "Horari de dilluns a divendres (p. ex. 9:00-13:30, 17:00-20:30; 24h; buit = tancada)" },
+      { k: "horari_ds", t: "text", label: "Horari dissabte" }, { k: "horari_dg", t: "text", label: "Horari diumenge" },
+      { k: "guardies", t: "longtext", label: "Dies de guàrdia (dd/mm/aaaa, separats per comes o un per línia)" }] }],
+    maps: [{ k: "adreca", t: "text", label: "Adreça de casa" }, { k: "tel", t: "tel", label: "Telèfon de casa o d'un familiar" }],
+    info: [{ k: "items", t: "lines", label: "Informació (una línia per dada)" }, contactes("Contactes")],
+    pastilles: [{ k: "pastilles", t: "list", label: "Pastilles", add: "+ Afegir pastilla", fields: [F.nom, { k: "dosi", t: "text", label: "Dosi (p. ex. 1 pastilla, 1/4)" },
+      { k: "moments", t: "checks", label: "Quan", options: MOMENTS },
+      { k: "freq", t: "select", label: "Freqüència", options: [["diari", "Cada dia"], ["dies", "Uns dies de la setmana"], ["cada", "Cada X dies"], ["mensual", "Un dia al mes"]] },
+      { k: "dies", t: "checks", label: "Dies (si és «uns dies de la setmana»)", options: DIES },
+      { k: "cada", t: "number", label: "Cada quants dies (si és «cada X dies», compta des de la data d'inici)" },
+      { k: "dia_mes", t: "number", label: "Dia del mes (si és «un dia al mes»)" },
+      { k: "inici", t: "date", label: "Des de" }, { k: "fi", t: "date", label: "Fins a (opcional)" }] }],
+    setmana: [{ k: "dies", t: "days7", label: "Què fa cada dia de la setmana" },
+      { k: "puntuals", t: "list", label: "Coses d'un dia concret", add: "+ Afegir", fields: [{ k: "data", t: "date", label: "Dia" }, { k: "text", t: "text", label: "Què" }] }],
+    "foto-guia": [{ k: "foto", t: "image", label: "Foto de l'aparell (toca la foto per a marcar cada botó)", markers: "marques" },
+      { k: "passos", t: "lines", label: "Passos (opcional, substitueixen els generals)" }],
+    wifi: [{ k: "xarxa", t: "text", label: "Nom de la xarxa" }, { k: "clau", t: "text", label: "Contrasenya" }],
+    estafes: [{ k: "estafes", t: "list", label: "Estafes a vigilar (s'afegeixen a les generals)", add: "+ Afegir estafa",
+      fields: [{ k: "canal", t: "select", label: "Per on arriba", options: CANALS }, { k: "titol", t: "text", label: "Títol" }, { k: "text", t: "longtext", label: "Què fer" }] },
+      contactes("Persones de confiança")],
+    temps: [{ k: "lloc", t: "place", label: "Lloc (buit = ubicació del mòbil)" }],
+    radio: [{ k: "emissores", t: "list", label: "Emissores (s'afegeixen a les generals)", add: "+ Afegir emissora", fields: [F.nom, { k: "url", t: "url", label: "URL de l'emissió (https, mp3)" }] }],
+    enllacos: [enllacos("Llistes de Spotify o YouTube Music")],
+    fotos: [enllacos("Àlbums de Google Fotos"), fotos()],
+    jocs: [enllacos("Més jocs a Internet")],
+    personal: [{ k: "titol", t: "text", label: "Títol" }, { k: "items", t: "lines", label: "Llista (una línia per element)" }, fotos(), enllacos(), contactes()],
+  };
 
   const $ = s => document.querySelector(s);
-  const cfg = await (await fetch("config.json", { cache: "no-cache" })).json();
-  let key = null, id = null, sha = null;
-  try { $("#token").value = sessionStorage.getItem("peg_token") || ""; } catch {}
-
-  const estat = (t, cls = "") => { $("#estat").textContent = t; $("#estat").className = cls; };
-  const el = (tag, attrs = {}, text) => {
+  const el = (tag, attrs = {}, ...kids) => {
     const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (text != null) e.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+      else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
     return e;
   };
+  const buit = v => v == null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+  let uid = 0;
+
+  // Cada camp retorna { node, get } i get() torna un objecte parcial {clau: valor}.
+  function camp(f, obj) {
+    const id = "f" + (++uid);
+    const v = obj[f.k];
+    const lab = () => el("label", { for: id }, f.label);
+    switch (f.t) {
+      case "text": case "tel": case "url": case "date": case "number": {
+        const i = el("input", { id, type: f.t === "tel" ? "tel" : f.t === "url" ? "url" : f.t === "date" ? "date" : f.t === "number" ? "number" : "text" });
+        i.value = v ?? "";
+        return { node: el("div", {}, lab(), i), get: () => ({ [f.k]: f.t === "number" ? (i.value ? +i.value : "") : i.value.trim() }) };
+      }
+      case "longtext": case "lines": {
+        const i = el("textarea", { id });
+        i.value = f.t === "lines" ? (v || []).join("\n") : (v || "");
+        return { node: el("div", {}, lab(), i), get: () => ({ [f.k]: f.t === "lines" ? i.value.split("\n").map(s => s.trim()).filter(Boolean) : i.value.trim() }) };
+      }
+      case "select": {
+        const s = el("select", { id }, ...f.options.map(([val, txt]) => el("option", { value: val }, txt)));
+        if (v) s.value = v;
+        return { node: el("div", {}, lab(), s), get: () => ({ [f.k]: s.value }) };
+      }
+      case "checks": {
+        const sel = new Set((v || []).map(String));
+        const box = el("div", { class: "checks" });
+        const ins = f.options.map(([val, txt]) => {
+          const c = el("input", { type: "checkbox", value: val });
+          c.checked = sel.has(val);
+          box.append(el("label", {}, c, txt));
+          return c;
+        });
+        return { node: el("div", {}, el("div", { class: "flbl" }, f.label), box), get: () => ({ [f.k]: ins.filter(c => c.checked).map(c => c.value) }) };
+      }
+      case "days7": {
+        const dies = v || {};
+        const tas = DIES.map(([n, nom]) => {
+          const t = el("textarea", { placeholder: "Una cosa per línia", style: "min-height:60px" });
+          t.value = (dies[n] || []).join("\n");
+          return [n, nom, t];
+        });
+        return { node: el("div", {}, el("div", { class: "flbl" }, f.label), ...tas.map(([n, nom, t]) => el("div", {}, el("label", {}, nom), t))),
+          get: () => { const o = {}; tas.forEach(([n, , t]) => { const l = t.value.split("\n").map(s => s.trim()).filter(Boolean); if (l.length) o[n] = l; }); return { [f.k]: o }; } };
+      }
+      case "image": {
+        let data = v || "", marques = f.markers ? (obj[f.markers] || []).slice() : null;
+        const box = el("div", { class: "imgbox" });
+        const llista = el("ol");
+        const pinta = () => {
+          box.textContent = ""; llista.textContent = "";
+          if (!data) return;
+          const img = el("img", { src: data });
+          box.append(img);
+          if (marques) {
+            img.onclick = ev => {
+              const r = img.getBoundingClientRect();
+              const text = prompt("Per a què serveix aquest botó?");
+              if (!text) return;
+              marques.push({ x: +((ev.clientX - r.left) / r.width * 100).toFixed(1), y: +((ev.clientY - r.top) / r.height * 100).toFixed(1), text });
+              pinta();
+            };
+            marques.forEach((m, i) => {
+              box.append(el("span", { class: "marca", style: `left:${m.x}%;top:${m.y}%` }, String(i + 1)));
+              llista.append(el("li", {}, m.text + " ", el("button", { type: "button", class: "mini", on: { click: () => { marques.splice(i, 1); pinta(); } } }, "Esborrar")));
+            });
+          }
+        };
+        const file = el("input", { type: "file", accept: "image/*", id });
+        file.onchange = async () => { if (file.files[0]) { data = await reduir(file.files[0]); pinta(); } };
+        const treure = el("button", { type: "button", class: "mini", on: { click: () => { data = ""; if (marques) marques = []; pinta(); } } }, "Treure la foto");
+        pinta();
+        return { node: el("div", {}, lab(), file, box, llista, treure),
+          get: () => { const o = { [f.k]: data }; if (marques) o[f.markers] = data ? marques : []; return o; } };
+      }
+      case "place": {
+        const i = el("input", { id, placeholder: "p. ex. Muro d'Alcoi" });
+        i.value = obj.lloc || "";
+        let lat = obj.lat || "", lon = obj.lon || "";
+        const info = el("p", { class: "hint" }, lat ? `Coordenades: ${lat}, ${lon}` : "");
+        const res = el("div");
+        const buscar = el("button", { type: "button", class: "mini" }, "Buscar el lloc");
+        buscar.onclick = async () => {
+          res.textContent = "Buscant…";
+          try {
+            const q = i.value.split(/[,(]/)[0].trim();
+            const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=8&language=ca&name=" + encodeURIComponent(q))).json();
+            res.textContent = "";
+            (j.results || []).forEach(r => res.append(el("button", { type: "button", class: "mini", on: { click: () => {
+              lat = +r.latitude.toFixed(4); lon = +r.longitude.toFixed(4); i.value = r.name;
+              info.textContent = `Coordenades: ${lat}, ${lon}`; res.textContent = "";
+            } } }, [r.name, r.admin2 || r.admin1, r.country].filter(Boolean).join(", "))));
+            if (!res.childNodes.length) res.textContent = "No l'he trobat. Prova amb el nom del poble sense «d'».";
+          } catch { res.textContent = "No s'ha pogut buscar."; }
+        };
+        i.oninput = () => { lat = ""; lon = ""; info.textContent = "Toca «Buscar el lloc» per a fixar-lo."; };
+        return { node: el("div", {}, lab(), i, buscar, res, info), get: () => (lat ? { lloc: i.value.trim(), lat, lon } : {}) };
+      }
+      case "list": {
+        const cont = el("div");
+        const files = [];
+        const afegeix = o => {
+          const subs = f.fields.map(sf => camp(sf, o));
+          const item = el("div", { class: "item" });
+          const ref = { subs };
+          item.append(el("button", { type: "button", class: "del", on: { click: () => { files.splice(files.indexOf(ref), 1); item.remove(); } } }, "✕ Treure"), ...subs.map(s => s.node));
+          files.push(ref);
+          cont.append(item);
+        };
+        (v || []).forEach(afegeix);
+        const b = el("button", { type: "button", class: "addb", on: { click: () => afegeix({}) } }, f.add || "+ Afegir");
+        return { node: el("div", {}, el("div", { class: "flbl" }, f.label), cont, b),
+          get: () => ({ [f.k]: files.map(r => neteja(Object.assign({}, ...r.subs.map(s => s.get())))).filter(o => !buit(o)) }) };
+      }
+    }
+  }
+  const neteja = o => { for (const k of Object.keys(o)) if (buit(o[k])) delete o[k]; return o; };
+
+  // Redueix la foto (màx. 1000 px, JPEG) perquè el fitxer xifrat no pese massa.
+  async function reduir(file) {
+    const img = await createImageBitmap(file);
+    const s = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.75);
+  }
+
+  // ---------- estat ----------
+  const cfg = await (await fetch("config.json", { cache: "no-cache" })).json();
+  let key = null, id = null, sha = null, getters = [];
+  try { $("#token").value = sessionStorage.getItem("peg_token") || ""; } catch {}
+  const estat = (t, cls = "") => { $("#estat").textContent = t; $("#estat").className = cls; };
   const tagUrl = pid => BASE + pid + ".html#k=" + encodeURIComponent(key);
   const token = () => $("#token").value.trim();
   const api = (path, opts = {}) => fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path, {
@@ -97,14 +277,14 @@
   $("#token").oninput = () => { try { sessionStorage.setItem("peg_token", token()); } catch {} };
 
   async function llegir() {
-    // Amb token es llig de l'API (sense esperar el desplegament de Pages).
     if (token()) {
-      const r = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
-      if (r.status === 404) return null;
-      if (!r.ok) throw new Error("GitHub ha respost " + r.status);
-      const j = await r.json();
-      sha = j.sha;
-      return JSON.parse(atob(j.content.replace(/\n/g, "")));
+      // Amb token es llig de l'API: no cal esperar el desplegament de Pages.
+      const meta = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
+      if (meta.status === 404) return null;
+      if (!meta.ok) throw new Error("GitHub ha respost " + meta.status);
+      sha = (await meta.json()).sha;
+      const raw = await api(DIR + "/" + id + ".json?ref=" + BRANCH, { headers: { Accept: "application/vnd.github.raw+json" } });
+      return raw.json();
     }
     const r = await fetch("persones/" + id + ".json", { cache: "no-cache" });
     if (r.status === 404) return null;
@@ -126,9 +306,7 @@
         try { dades = await PEG.decrypt(key, file); }
         catch { estat("El fitxer existeix però no s'ha pogut desxifrar.", "err"); return; }
         estat("Persona trobada. Pots editar les dades.", "ok");
-      } else {
-        estat("No hi ha cap persona amb aquesta clau. Omple les dades i guarda per a donar-la d'alta.", "ok");
-      }
+      } else estat("No hi ha cap persona amb aquesta clau. Omple les dades i guarda per a donar-la d'alta.", "ok");
       pintar(dades);
     } catch (e) { estat(e.message, "err"); }
   };
@@ -137,30 +315,21 @@
     $("#etiqueta").value = dades.etiqueta || "";
     const cont = $("#pegs");
     cont.textContent = "";
+    getters = [];
     cfg.pegatines.forEach((p, i) => {
       const val = (dades.pegatines || {})[p.id] || {};
-      const det = el("details", { "data-id": p.id, style: "--cc:" + cfg.categories[p.cat] });
-      const sum = el("summary", {}, "#" + (i + 1) + " " + p.emoji + " " + p.ca);
-      const omplit = Object.values(val).some(v => Array.isArray(v) ? v.length : v);
-      sum.append(el("small", { class: omplit ? "lleno" : "" }, omplit ? "● configurada" : "general"));
-      det.append(sum);
+      const det = el("details", { class: "peg", style: "--cc:" + cfg.categories[p.cat] });
+      det.append(el("summary", {}, "#" + (i + 1) + " " + p.emoji + " " + p.ca,
+        el("small", { class: buit(val) ? "" : "on" }, buit(val) ? "general" : "● configurada")));
       const body = el("div");
-      const camps = PER_TIPUS[p.tipus] || [];
+      const camps = (SCHEMA[p.tipus] || []).map(f => camp(f, val));
       if (!camps.length) body.append(el("p", { class: "hint" }, "No necessita dades."));
-      camps.forEach(c => {
-        const fid = p.id + "__" + c;
-        body.append(el("label", { for: fid }, LABELS[c]));
-        const inp = c === "items" ? el("textarea", { id: fid, "data-c": c }) : el("input", { id: fid, "data-c": c });
-        inp.value = c === "items" ? (val.items || []).join("\n") : (val[c] || "");
-        if (c === "items" && p.exemple) inp.placeholder = p.exemple.join("\n");
-        body.append(inp);
-      });
-      const u = el("div", { class: "url" });
+      camps.forEach(c => body.append(c.node));
+      getters.push([p.id, camps]);
       const ui = el("input", { readonly: "", value: tagUrl(p.id) });
       const copy = el("button", { type: "button" }, "Copiar");
       copy.onclick = async () => { try { await navigator.clipboard.writeText(ui.value); copy.textContent = "Copiat ✓"; } catch { ui.select(); } };
-      u.append(ui, copy, el("a", { href: tagUrl(p.id), target: "_blank" }, "Provar"));
-      body.append(el("label", {}, "URL per a gravar a l'etiqueta NFC"), u);
+      body.append(el("label", {}, "URL per a gravar a l'etiqueta NFC"), el("div", { class: "url" }, ui, copy, el("a", { href: tagUrl(p.id), target: "_blank" }, "Provar")));
       det.append(body);
       cont.append(det);
     });
@@ -170,23 +339,16 @@
 
   function recollir() {
     const out = { etiqueta: $("#etiqueta").value.trim(), pegatines: {}, actualitzat: new Date().toISOString() };
-    document.querySelectorAll("#pegs details").forEach(det => {
-      const v = {};
-      det.querySelectorAll("[data-c]").forEach(inp => {
-        if (inp.dataset.c === "items") {
-          const l = inp.value.split("\n").map(s => s.trim()).filter(Boolean);
-          if (l.length) v.items = l;
-        } else if (inp.value.trim()) v[inp.dataset.c] = inp.value.trim();
-      });
-      if (Object.keys(v).length) out.pegatines[det.dataset.id] = v;
+    getters.forEach(([pid, camps]) => {
+      const v = neteja(Object.assign({}, ...camps.map(c => c.get())));
+      if (!buit(v)) out.pegatines[pid] = v;
     });
     return out;
   }
 
   $("#descarregar").onclick = async () => {
     const file = await PEG.encrypt(key, recollir());
-    const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" })), download: id + ".json" });
-    a.click();
+    el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" })), download: id + ".json" }).click();
     estat("Descarregat. Puja'l a " + DIR + "/ del repositori.", "ok");
   };
 
@@ -199,8 +361,7 @@
         if (r.ok) sha = (await r.json()).sha;
       }
       const file = await PEG.encrypt(key, recollir());
-      const body = { message: "Pegatines: actualitza dades xifrades", branch: BRANCH,
-        content: btoa(JSON.stringify(file, null, 2)) };
+      const body = { message: "Pegatines: actualitza dades xifrades", branch: BRANCH, content: btoa(JSON.stringify(file)) };
       if (sha) body.sha = sha;
       const r = await api(DIR + "/" + id + ".json", { method: "PUT", body: JSON.stringify(body) });
       if (!r.ok) throw new Error("GitHub ha respost " + r.status + ". Revisa el token.");
