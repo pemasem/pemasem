@@ -23,15 +23,22 @@ for p in cfg["pegatines"]:
 tiles = "\n".join(
     f'<a class="tile" style="--cc:{cfg["categories"][p["cat"]]}" href="{p["id"]}.html#k=pemasem"><span class="st">{p["emoji"]}<span class="n">#{n}</span></span>{escape(p["ca"])}</a>'
     for n, p in enumerate(cfg["pegatines"], 1))
-index = HEAD.format(title="Pegatines NFC · Muro") + f'''<body>
+POBLES = [("Muro", "pegatines-nfc.pdf"), ("Agres", "pegatines-nfc-agres.pdf"),
+          ("Cocentaina", "pegatines-nfc-cocentaina.pdf"), ("Alcoi", "pegatines-nfc-alcoi.pdf")]
+PROPOSTES = [("Muro i Mancomunitat Mariola", "../proposta/"), ("Agres", "../proposta/agres/"),
+             ("Cocentaina", "../proposta/cocentaina/"), ("Alcoi", "../proposta/alcoi/")]
+index = HEAD.format(title="Pegatines NFC") + f'''<body>
 <main>
 <div class="hero"><div class="emo">📲</div><h1>Pegatines NFC</h1><p class="es">{escape(cfg["titol"])}</p></div>
 <p class="intro">Acosta el mòbil a una pegatina i s'obri la pàgina corresponent. Ací pots provar-les totes amb les dades d'una persona d'exemple (clau <b>pemasem</b>).</p>
 <div class="grid">
 {tiles}
 </div>
-<a class="btn" href="pegatines-nfc.pdf"><span class="ic" aria-hidden="true">🖨️</span><span class="tx">Descarregar per a imprimir (A4)</span></a>
-<footer>Pere Mataix Sempere · <a href="../proposta/">Proposta d'acompanyament digital</a> · <a href="editor.html">Editor</a></footer>
+<h2 class="sec">Per a imprimir (A4)</h2>
+{"".join(f'<a class="btn sec" href="{pdf}"><span class="ic" aria-hidden="true">🖨️</span><span class="tx">{nom}</span></a>' for nom, pdf in POBLES)}
+<h2 class="sec">Propostes</h2>
+{"".join(f'<a class="btn sec" href="{prop}"><span class="ic" aria-hidden="true">📄</span><span class="tx">{nom}</span></a>' for nom, prop in PROPOSTES)}
+<footer>Pere Mataix Sempere · <a href="editor.html">Editor</a></footer>
 </main>
 </body>
 </html>

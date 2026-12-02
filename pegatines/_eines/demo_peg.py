@@ -84,6 +84,8 @@ async def main():
               "etiqueta": "Rosa Exemple (demo pública)",
               "dispositiu": {"apps": ["whatsapp", "ytmusic"]},
               "pegatines": {
+                "ajuntament": {"contactes": [{"nom": "Ajuntament de Muro", "tel": "965530557"}, {"nom": "Serveis Socials de Muro", "tel": "966516104"}]},
+                "policia": {"contactes": [{"nom": "Policia Local de Muro", "tel": "965530168"}]},
                 "on-estic": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}], "text": "M'he perdut, estic ací:"},
                 "bluetooth": {"aparells": [{"nom": "Audiòfons de Rosa"}, {"nom": "Altaveu de la cuina"}]},
                 "cridar-fill": {"contactes": [{"nom": "Pere (fill)", "tel": TEL}, {"nom": "Anna (filla)", "tel": TEL}]},

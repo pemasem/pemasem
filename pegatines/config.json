@@ -1,5 +1,5 @@
 {
-  "titol": "Acompanyament digital · Muro",
+  "titol": "Acompanyament digital",
   "lloc_defecte": {
     "nom": "Muro d'Alcoi",
     "lat": 38.78,
@@ -88,7 +88,7 @@
       "ca": "Farmàcia",
       "es": "Farmacia abierta o de guardia",
       "tipus": "farmacies",
-      "url": "https://www.google.com/search?q=farm%C3%A0cia+de+gu%C3%A0rdia+Muro+d%27Alcoi"
+      "url": "https://www.google.com/maps/search/farm%C3%A0cia+de+gu%C3%A0rdia"
     },
     {
       "id": "taxi",
@@ -97,7 +97,7 @@
       "ca": "Taxi",
       "es": "Pedir un taxi",
       "tipus": "contactes",
-      "url": "https://www.google.com/search?q=taxi+Muro+d%27Alcoi",
+      "url": "https://www.google.com/maps/search/taxi",
       "boto_url": "Buscar taxi"
     },
     {
@@ -106,19 +106,7 @@
       "emoji": "🏛️",
       "ca": "Ajuntament",
       "es": "Ayuntamiento",
-      "tipus": "contactes",
-      "url": "https://www.vilademuro.net/",
-      "boto_url": "Web de l'Ajuntament",
-      "contactes": [
-        {
-          "nom": "Ajuntament (centraleta)",
-          "tel": "965530557"
-        },
-        {
-          "nom": "Serveis Socials",
-          "tel": "966516104"
-        }
-      ]
+      "tipus": "contactes"
     },
     {
       "id": "tornar-casa",
@@ -333,10 +321,6 @@
       "es": "Llamar a la policía",
       "tipus": "contactes",
       "contactes": [
-        {
-          "nom": "Policia Local de Muro",
-          "tel": "965530168"
-        },
         {
           "nom": "Guàrdia Civil",
           "tel": "062"

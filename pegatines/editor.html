@@ -229,7 +229,7 @@
           get: () => { const o = { [f.k]: data }; if (marques) o[f.markers] = data ? marques : []; return o; } };
       }
       case "place": {
-        const i = el("input", { id, placeholder: "p. ex. Muro d'Alcoi" });
+        const i = el("input", { id, placeholder: "p. ex. el nom del poble" });
         i.value = obj.lloc || "";
         let lat = obj.lat || "", lon = obj.lon || "";
         const info = el("p", { class: "hint" }, lat ? `Coordenades: ${lat}, ${lon}` : "");
