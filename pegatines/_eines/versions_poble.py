@@ -37,8 +37,25 @@ POBLES = {
         ("Treballe a Muro i explique", "Treballe a Muro, a pocs quilòmetres de Cocentaina, i explique"),
         ("Trabajo en Muro y explico", "Trabajo en Muro, a pocos kilómetros de Cocentaina, y explico"),
     ],
+    "alcoi": [
+        ("a Muro i la Mancomunitat de Serveis Socials Mariola.", "a Alcoi."),
+        ("Proposta · Ajuntament de Muro i Mancomunitat de Serveis Socials Mariola", "Proposta · Ajuntament d'Alcoi"),
+        ("Propuesta · Ayuntamiento de Muro y Mancomunitat de Serveis Socials Mariola", "Propuesta · Ayuntamiento de Alcoy"),
+        ("setmanal</strong> a Muro,", "setmanal</strong> a Alcoi,"),
+        ("semanal</strong> en Muro,", "semanal</strong> en Alcoy,"),
+        ("Pilot de 4 mesos a Muro", "Pilot de 4 mesos a Alcoi"),
+        ("Piloto de 4 meses en Muro", "Piloto de 4 meses en Alcoy"),
+        ("Ampliar als municipis de la Mancomunitat Mariola (Agres, Alfafara, l'Alqueria d'Asnar i Gaianes) amb el mateix format, compartint costos.",
+         "Ampliar a més barris d'Alcoi i a altres municipis de l'Alcoià i el Comtat amb el mateix format, compartint costos."),
+        ("Ampliar a los municipios de la Mancomunitat Mariola (Agres, Alfafara, l'Alqueria d'Asnar y Gaianes) con el mismo formato, compartiendo costes.",
+         "Ampliar a más barrios de Alcoy y a otros municipios de l'Alcoià y el Comtat con el mismo formato, compartiendo costes."),
+        ("Treballe a Muro i explique", "Treballe a Muro, a pocs quilòmetres d'Alcoi, i explique"),
+        ("Trabajo en Muro y explico", "Trabajo en Muro, a pocos kilómetros de Alcoy, y explico"),
+    ],
 }
-NOMS = {"agres": "Agres", "cocentaina": "Cocentaina"}
+# Opcional: només aquests pobles (separats per comes). Sense argument, tots.
+if len(sys.argv) > 3:
+    POBLES = {k: v for k, v in POBLES.items() if k in sys.argv[3].split(",")}
 
 
 async def main():
