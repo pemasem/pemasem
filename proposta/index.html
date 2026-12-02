@@ -44,7 +44,18 @@ th{font-size:12px;color:var(--muted);font-weight:600}
   @page{size:A4;margin:0}
   html,body{background:none}
   .bar{display:none}
-  .sheet{margin:0;box-shadow:none;width:794px;height:1123px;overflow:hidden}
+  .sheet{margin:0;box-shadow:none;width:794px;height:1123px;overflow:hidden;padding:30px 52px 24px;gap:10px}
+  /* Més compacte en paper perquè tot càpia en un A4 (el full talla el que sobra). */
+  h1{font-size:27px;margin:2px 0}
+  .lead{font-size:13px;line-height:1.38}
+  h2{font-size:15.5px;margin-bottom:4px}
+  p,li{font-size:12.2px;line-height:1.36}
+  ul{gap:2px}
+  .grid{gap:12px 26px}
+  .box{padding:10px 14px}
+  .chips span{font-size:11px;padding:3px 8px}
+  table{font-size:12px} th,td{padding:3px 8px}
+  .foot{padding-top:10px}
 }
 </style>
 </head>
@@ -92,8 +103,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 <h2><span class="n">2</span><span data-l="ca">Què resolem</span><span data-l="es">Qué resolvemos</span></h2>
 <div class="chips" data-l="ca"><span>Cita prèvia sanitària</span><span>Banca en línia</span><span>Receptes i salut</span><span>Cl@ve i certificat digital</span><span>WhatsApp i videotrucades</span><span>Fotos i documents</span><span>Configurar el mòbil</span><span>Detectar estafes</span></div>
 <div class="chips" data-l="es"><span>Cita previa sanitaria</span><span>Banca online</span><span>Recetas y salud</span><span>Cl@ve y certificado digital</span><span>WhatsApp y videollamadas</span><span>Fotos y documentos</span><span>Configurar el móvil</span><span>Detectar estafas</span></div>
-<p style="margin-top:10px" data-l="ca">La persona fa el tràmit ella mateixa, amb ajuda. No guarde contrasenyes ni dades personals.</p>
-<p style="margin-top:10px" data-l="es">La persona hace el trámite ella misma, con ayuda. No guardo contraseñas ni datos personales.</p>
+<p style="margin-top:10px" data-l="ca">La persona fa el tràmit ella mateixa, amb ajuda. No guarde contrasenyes.</p>
+<p style="margin-top:10px" data-l="es">La persona hace el trámite ella misma, con ayuda. No guardo contraseñas.</p>
+<p style="margin-top:6px" data-l="ca"><strong>Dades protegides.</strong> Les dades de les pegatines (telèfons, pastilles, salut) es xifren amb AES-256 abans d'eixir de l'ordinador: sense la clau gravada a la pegatina són il·legibles. Només el mínim necessari i amb el consentiment de la persona, que pot consultar-les, corregir-les o esborrar-les quan vulga. Tractament d'acord amb el RGPD i la LOPDGDD, amb l'Ajuntament com a responsable i contracte d'encarregat del tractament.</p>
+<p style="margin-top:6px" data-l="es"><strong>Datos protegidos.</strong> Los datos de las pegatinas (teléfonos, pastillas, salud) se cifran con AES-256 antes de salir del ordenador: sin la clave grabada en la pegatina son ilegibles. Solo lo mínimo necesario y con el consentimiento de la persona, que puede consultarlos, corregirlos o borrarlos cuando quiera. Tratamiento conforme al RGPD y la LOPDGDD, con el Ayuntamiento como responsable y contrato de encargado del tratamiento.</p>
 </div>
 </section>
 

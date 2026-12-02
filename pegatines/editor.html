@@ -82,6 +82,12 @@
     </div>
     <div id="estat2" role="status" aria-live="polite"></div>
     <p class="hint" id="ruta"></p>
+
+    <h2>4. Esborrar la persona</h2>
+    <p class="hint">Si la persona ho demana o deixa el servei. S'esborra el fitxer amb totes les seues dades i les pegatines deixen de mostrar-les. Després, destrueix o regrava les etiquetes NFC: porten la clau.</p>
+    <div class="row">
+      <button class="btn sec" id="esborrar" type="button" style="color:#b71c1c;box-shadow:inset 0 0 0 2px #e8a5a5">🗑️ Esborrar totes les dades d'aquesta persona</button>
+    </div>
   </section>
 
   <footer><a href="./">Totes les pegatines</a></footer>
@@ -458,6 +464,34 @@
       guardat("✅ Guardat a GitHub. Les pegatines ho mostraran en un o dos minuts. El token s'ha esborrat d'aquesta pàgina.", "ok");
     } catch (e) {
       guardat("❌ No s'ha guardat. " + (e instanceof TypeError ? "No hi ha connexió amb GitHub." : e.message), "err");
+    } finally {
+      boto.disabled = false;
+    }
+  };
+
+  // Dret de supressió (RGPD art. 17): esborra el fitxer xifrat de la persona.
+  $("#esborrar").onclick = async () => {
+    if (!token()) { guardat("Cal el token de GitHub per a esborrar.", "err"); return; }
+    if (!confirm("S'esborraran TOTES les dades d'aquesta persona. No es pot desfer. Continuar?")) return;
+    const boto = $("#esborrar");
+    boto.disabled = true;
+    guardat("Esborrant…", "wait");
+    try {
+      const meta = await api(DIR + "/" + id + ".json?ref=" + BRANCH);
+      if (meta.status === 404) { guardat("Aquesta persona no té dades guardades a GitHub.", "ok"); return; }
+      if (!meta.ok) throw new Error(ERRORS[meta.status] || "GitHub ha respost " + meta.status + ".");
+      const r = await api(DIR + "/" + id + ".json", { method: "DELETE",
+        body: JSON.stringify({ message: "Pegatines: esborra dades d'una persona", branch: BRANCH, sha: (await meta.json()).sha }) });
+      if (!r.ok) throw new Error(ERRORS[r.status] || "GitHub ha respost " + r.status + ".");
+      sha = null;
+      $("#token").value = "";
+      $("#form").hidden = true;
+      $("#pegs").textContent = "";
+      // El formulari s'amaga: el missatge va a dalt, al costat de la clau.
+      estat("✅ Dades esborrades. Recorda retirar o regravar les etiquetes NFC d'aquesta persona.", "ok");
+      $("#estat").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {
+      guardat("❌ No s'ha esborrat. " + (e instanceof TypeError ? "No hi ha connexió amb GitHub." : e.message), "err");
     } finally {
       boto.disabled = false;
     }
