@@ -5,6 +5,11 @@ from pathlib import Path
 
 d = Path(sys.argv[1]) / "repo" / "pegatines"
 cfg = json.loads((d / "config.json").read_text(encoding="utf-8"))
+# Opcional: nom del poble per a la capçalera, i sufix dels fitxers (p. ex. "Agres" agres).
+POBLE = sys.argv[2] if len(sys.argv) > 2 else None
+SUF = ("-" + sys.argv[3]) if len(sys.argv) > 3 else ""
+if POBLE:
+    cfg["titol"] = "Acompanyament digital · " + POBLE
 C = cfg["categories"]
 NFC = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8.5a5 5 0 0 1 0 7"/><path d="M9.5 6a9 9 0 0 1 0 12"/><path d="M13 3.5a13 13 0 0 1 0 17"/></svg>'
 
@@ -46,7 +51,7 @@ header span {{ font-weight: 400; color: #888; }}
 .es {{ font-size: 8pt; color: #666; margin-top: 1mm; }}
 .nfc {{ display: flex; align-items: center; gap: 1mm; font-size: 6.5pt; font-weight: 600; margin-top: 1.5mm; }}
 </style></head><body>{body}</body></html>'''
-(d / "pegatines-nfc.html").write_text(html, encoding="utf-8")
+(d / f"pegatines-nfc{SUF}.html").write_text(html, encoding="utf-8")
 
 
 async def main():
@@ -54,9 +59,9 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={"width": 794, "height": 1123})
-        await pg.goto((d / "pegatines-nfc.html").as_uri(), wait_until="networkidle")
+        await pg.goto((d / f"pegatines-nfc{SUF}.html").as_uri(), wait_until="networkidle")
         await pg.evaluate("document.fonts.ready")
-        await pg.pdf(path=str(d / "pegatines-nfc.pdf"), format="A4", print_background=True)
+        await pg.pdf(path=str(d / f"pegatines-nfc{SUF}.pdf"), format="A4", print_background=True)
         await pg.screenshot(path=str(Path(sys.argv[1]) / "peg.png"), full_page=True)
         await b.close()
 
